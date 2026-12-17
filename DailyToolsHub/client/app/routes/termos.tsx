@@ -49,6 +49,15 @@ export default function Termos() {
       </section>
 
       <section>
+        <h2>4.1. Anúncios e links patrocinados</h2>
+        <p>
+          O site pode exibir anúncios e indicações de parceiros, sempre identificados como &quot;Publicidade&quot; ou
+          &quot;Patrocinado&quot;. Podemos receber uma comissão quando você contrata pelos links de parceiros, sem custo
+          extra para você. Produtos e serviços de terceiros são de responsabilidade de quem os oferece.
+        </p>
+      </section>
+
+      <section>
         <h2>5. Privacidade</h2>
         <p>
           O tratamento dos seus dados está descrito na <Link to="/privacidade" className="text-blue-600 underline">Política de Privacidade</Link>.

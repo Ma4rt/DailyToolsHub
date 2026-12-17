@@ -11,6 +11,7 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import { CATEGORIES } from "./tools/registry";
+import { ADSENSE_CLIENT, ADSENSE_ENABLED } from "./monetization/config";
 
 export const meta: Route.MetaFunction = () => [{ title: "DailyToolsHub" }];
 
@@ -35,12 +36,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        {ADSENSE_ENABLED && (
+          <>
+            <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
+            <script
+              async
+              src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+              crossOrigin="anonymous"
+            />
+          </>
+        )}
       </head>
       <body className="min-h-screen flex flex-col">
         <Header />
         <div className="flex-1">{children}</div>
-        <footer className="text-center text-sm text-gray-500 py-6 bg-white border-t space-x-4">
+        <footer className="text-center text-sm text-gray-500 py-6 px-4 bg-white border-t flex flex-wrap justify-center gap-x-4 gap-y-2">
           <span>© {new Date().getFullYear()} DailyToolsHub · ferramentas gratuitas</span>
+          <Link to="/sobre" className="hover:underline">Sobre</Link>
+          <Link to="/contato" className="hover:underline">Contato</Link>
           <Link to="/privacidade" className="hover:underline">Privacidade</Link>
           <Link to="/termos" className="hover:underline">Termos de uso</Link>
         </footer>

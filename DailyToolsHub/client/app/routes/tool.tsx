@@ -2,6 +2,7 @@ import { data, Link, redirect } from "react-router";
 import type { Route } from "./+types/tool";
 import { CATEGORIES, getTool, RENAMED_SLUGS, TOOLS } from "../tools/registry";
 import { TOOL_COMPONENTS } from "../tools/components";
+import { AdSlot, Offers } from "../components/Monetization";
 
 export function loader({ params, request }: Route.LoaderArgs) {
   const renamed = params.slug && RENAMED_SLUGS[params.slug];
@@ -64,6 +65,9 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
       <section className="bg-white rounded-xl shadow-lg p-6 md:p-8">
         <Tool />
       </section>
+
+      <Offers slug={tool.slug} />
+      <AdSlot className="mt-8" />
 
       {tool.steps && (
         <section className="mt-8">

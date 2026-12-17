@@ -15,12 +15,12 @@ export function Contact() {
   );
 }
 
-export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
+export function LegalPage({ title, children, showUpdated = true }: { title: string; children: ReactNode; showUpdated?: boolean }) {
   return (
     <main className="container mx-auto px-4 py-10 max-w-3xl">
       <h1 className="text-3xl font-bold text-gray-800 mb-2">{title}</h1>
-      <p className="text-sm text-gray-500 mb-8">Última atualização: {LEGAL_UPDATED_AT}</p>
-      <div className="space-y-6 text-gray-700 leading-relaxed [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-800 [&_h2]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1">
+      {showUpdated ? <p className="text-sm text-gray-500 mb-8">Última atualização: {LEGAL_UPDATED_AT}</p> : <div className="mb-6" />}
+      <div className="space-y-6 text-gray-700 leading-relaxed [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-800 [&_h2]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_a]:text-blue-600 [&_a]:underline">
         {children}
       </div>
     </main>

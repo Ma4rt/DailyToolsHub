@@ -50,12 +50,28 @@ export default function Privacidade() {
       </section>
 
       <section>
-        <h2>5. Cookies</h2>
-        <p>
-          Atualmente o DailyToolsHub não usa cookies próprios de rastreamento ou publicidade. Se no futuro passarmos a
-          exibir anúncios ou usar ferramentas de estatística, esta política será atualizada e, quando exigido, pediremos
-          o seu consentimento antes.
-        </p>
+        <h2>5. Cookies, anúncios e links de parceiros</h2>
+        <p>O DailyToolsHub não usa cookies próprios de rastreamento. O site pode exibir anúncios e links de parceiros:</p>
+        <ul>
+          <li>
+            <strong>Anúncios do Google (AdSense):</strong> fornecedores terceiros, inclusive o Google, usam cookies para
+            exibir anúncios com base nas suas visitas anteriores a este e a outros sites. Com os cookies de publicidade, o
+            Google e os parceiros dele podem mostrar anúncios conforme os sites que você visita. Você pode desativar os
+            anúncios personalizados nas{" "}
+            <a href="https://adssettings.google.com" target="_blank" rel="noreferrer">Configurações de anúncios do Google</a>{" "}
+            e saber mais em{" "}
+            <a href="https://policies.google.com/technologies/ads?hl=pt-BR" target="_blank" rel="noreferrer">
+              Como o Google usa cookies em publicidade
+            </a>
+            .
+          </li>
+          <li>
+            <strong>Links de parceiros (afiliados):</strong> algumas páginas trazem indicações marcadas como
+            &quot;Patrocinado&quot;. Ao clicar, o site do parceiro pode registrar que você veio do DailyToolsHub (por
+            exemplo, com um cookie) para nos pagar uma comissão se você contratar algo. Não enviamos seus dados a eles.
+          </li>
+        </ul>
+        <p>Você também pode bloquear ou apagar cookies nas configurações do seu navegador.</p>
       </section>
 
       <section>

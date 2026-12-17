@@ -100,6 +100,20 @@ Pronto: a página, o card na página inicial, a busca, o menu de categorias e o 
 Defina `VITE_CONTACT_EMAIL` no `.env` do `client` para trocar o e-mail de contato mostrado em Privacidade e Termos
 (sem ele, é usado dailytoolshubcontato@gmail.com).
 
+### Monetização (anúncios e afiliados)
+
+Tudo vem desligado. Para ligar, defina as variáveis no Render (serviço `dailytoolshub-web` → Environment) e faça
+um novo deploy:
+
+| Variável | Exemplo | O que faz |
+| --- | --- | --- |
+| `VITE_ADSENSE_CLIENT` | `ca-pub-1234567890123456` | Coloca o código de verificação do AdSense no site e cria o `/ads.txt` |
+| `VITE_ADSENSE_SLOT` | `1234567890` | Mostra um bloco de anúncio abaixo de cada ferramenta |
+| `VITE_HIDDEN_TOOLS` | `baixar-video` | Esconde ferramentas (separe por vírgula): somem do site e o endereço dá 404 |
+
+Links de afiliado ficam em `client/app/monetization/offers.ts`: cada oferta só aparece quando tem `url`, e sempre
+com o selo "Patrocinado" e `rel="sponsored"`.
+
 ### Calculadoras: atualização anual (todo janeiro)
 
 As calculadoras de salário líquido, rescisão, férias e 13º usam as tabelas de INSS e IR do ano. Elas ficam todas

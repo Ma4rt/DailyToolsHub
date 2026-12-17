@@ -35,7 +35,7 @@ export type ToolInfo = {
   faq: Faq[];
 };
 
-export const TOOLS: ToolInfo[] = [
+const ALL_TOOLS: ToolInfo[] = [
   // ------------------------------------------------------------------ Documentos
   {
     slug: "juntar-pdf",
@@ -484,6 +484,20 @@ export const TOOLS: ToolInfo[] = [
     ],
   },
 ];
+
+/**
+ * Ferramentas escondidas por configuração: VITE_HIDDEN_TOOLS=baixar-video,outra (no Render, serviço web).
+ * Somem da página inicial, da busca, do sitemap e das relacionadas, e o endereço responde 404.
+ * Uso principal: tirar o baixador de vídeo do site que vai pedir aprovação no AdSense.
+ */
+const HIDDEN_TOOLS = new Set(
+  ((import.meta.env as Record<string, string | undefined>).VITE_HIDDEN_TOOLS ?? "")
+    .split(",")
+    .map((slug) => slug.trim())
+    .filter(Boolean),
+);
+
+export const TOOLS: ToolInfo[] = ALL_TOOLS.filter((tool) => !HIDDEN_TOOLS.has(tool.slug));
 
 /** Ferramentas que mudaram de endereço: o endereço antigo redireciona (301) para o novo. */
 export const RENAMED_SLUGS: Record<string, string> = {
