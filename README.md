@@ -102,7 +102,7 @@ Defina `VITE_CONTACT_EMAIL` no `.env` do `client` para trocar o e-mail de contat
 
 ### Monetização (anúncios e afiliados)
 
-Tudo vem desligado. Para ligar, defina as variáveis no Render (serviço `dailytoolshub-web` → Environment) e faça
+Tudo vem desligado. Para ligar, defina as variáveis no Render (serviço `dailytoolshub-site` → Environment) e faça
 um novo deploy:
 
 | Variável | Exemplo | O que faz |
@@ -158,8 +158,14 @@ react-router
 
 ## Observações para Deploy
 - O backend Flask **não é compatível com Vercel**. Use Render, Railway, Heroku, Fly.io, etc.
-- O frontend pode ser hospedado no Vercel, Netlify, etc.
-- O `render.yaml` na raiz configura os dois backends no Render (gunicorn). O ffmpeg vem do pacote `imageio-ffmpeg`, sem precisar instalar nada no sistema.
+- O `render.yaml` na raiz configura tudo no Render: os dois backends (gunicorn) e o site.
+- O site é **estático**: `npm run build` gera um HTML pronto por página em `client/build/client` (prerender do
+  React Router, lista em `client/react-router.config.ts`). Ele é servido pela CDN do Render no domínio
+  dailytoolshub.com.br, sem servidor Node, então não "dorme". Página nova fora do catálogo de ferramentas precisa
+  entrar nessa lista. Endereços antigos são redirecionados pelas `routes` do `render.yaml`, e endereços
+  inexistentes mostram `client/public/404.html`.
+- `VITE_SITE_URL` define o domínio usado no link canônico, no sitemap e no robots.txt.
+- O ffmpeg vem do pacote `imageio-ffmpeg`, sem precisar instalar nada no sistema.
 
 ## Licença
 MIT 

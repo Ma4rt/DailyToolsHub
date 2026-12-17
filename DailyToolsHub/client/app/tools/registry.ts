@@ -490,8 +490,10 @@ const ALL_TOOLS: ToolInfo[] = [
  * Somem da página inicial, da busca, do sitemap e das relacionadas, e o endereço responde 404.
  * Uso principal: tirar o baixador de vídeo do site que vai pedir aprovação no AdSense.
  */
+// Lido também fora do Vite (react-router.config.ts usa este arquivo para listar as páginas a gerar)
+const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
 const HIDDEN_TOOLS = new Set(
-  ((import.meta.env as Record<string, string | undefined>).VITE_HIDDEN_TOOLS ?? "")
+  (viteEnv?.VITE_HIDDEN_TOOLS ?? (typeof process !== "undefined" ? process.env.VITE_HIDDEN_TOOLS : undefined) ?? "")
     .split(",")
     .map((slug) => slug.trim())
     .filter(Boolean),
@@ -499,7 +501,7 @@ const HIDDEN_TOOLS = new Set(
 
 export const TOOLS: ToolInfo[] = ALL_TOOLS.filter((tool) => !HIDDEN_TOOLS.has(tool.slug));
 
-/** Ferramentas que mudaram de endereço: o endereço antigo redireciona (301) para o novo. */
+/** Ferramentas que mudaram de endereço. O redirecionamento 301 é feito pelo Render: veja routes em render.yaml. */
 export const RENAMED_SLUGS: Record<string, string> = {
   "marcas-tabela-fipe": "tabela-fipe",
 };

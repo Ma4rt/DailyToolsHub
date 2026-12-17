@@ -1,17 +1,17 @@
-import { data, Link, redirect } from "react-router";
+import { data, Link } from "react-router";
 import type { Route } from "./+types/tool";
-import { CATEGORIES, getTool, RENAMED_SLUGS, TOOLS } from "../tools/registry";
+import { CATEGORIES, getTool, TOOLS } from "../tools/registry";
+import { SITE_URL } from "../lib/site";
 import { TOOL_COMPONENTS } from "../tools/components";
 import { AdSlot, Offers } from "../components/Monetization";
 
-export function loader({ params, request }: Route.LoaderArgs) {
-  const renamed = params.slug && RENAMED_SLUGS[params.slug];
-  if (renamed) throw redirect(`/${renamed}`, 301);
+// Roda no build: cada ferramenta vira uma página HTML pronta (ver react-router.config.ts)
+export function loader({ params }: Route.LoaderArgs) {
   const tool = getTool(params.slug);
   if (!tool || !TOOL_COMPONENTS[tool.slug]) {
     throw data(null, { status: 404 });
   }
-  return { slug: tool.slug, url: new URL(`/${tool.slug}`, request.url).href };
+  return { slug: tool.slug, url: `${SITE_URL}/${tool.slug}` };
 }
 
 export function meta({ data }: Route.MetaArgs) {

@@ -28,6 +28,11 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
+/** Exibido só se uma página não tiver sido gerada no build (não deve acontecer). */
+export function HydrateFallback() {
+  return <main className="container mx-auto px-4 py-16 text-center text-gray-500">Carregando...</main>;
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">

@@ -1,19 +1,25 @@
-import { redirect } from "react-router";
-import type { Route } from "./+types/legacy-redirect";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router";
 import { LEGACY_UTILITY_SLUGS } from "../tools/registry";
 
-/** Mantém funcionando os links antigos (/converter, /utilities?tool=cep, ...) com redirecionamento 301. */
-const LEGACY_PAGES: Record<string, string> = {
-  "/converter": "/pdf-para-word",
-  "/video-converter": "/extrair-audio-de-video",
-  "/video-download": "/baixar-video",
-};
+/**
+ * Endereço antigo /utilities?tool=cep. Como o site é estático, o destino (que depende do ?tool=)
+ * é resolvido no navegador. Os outros endereços antigos são redirecionados pelo Render (render.yaml).
+ */
+export function meta() {
+  return [{ title: "Redirecionando... | DailyToolsHub" }, { name: "robots", content: "noindex" }];
+}
 
-export function loader({ request }: Route.LoaderArgs) {
-  const url = new URL(request.url);
-  if (url.pathname === "/utilities") {
-    const slug = LEGACY_UTILITY_SLUGS[url.searchParams.get("tool") ?? ""];
-    return redirect(slug ? `/${slug}` : "/#consultas", 301);
-  }
-  return redirect(LEGACY_PAGES[url.pathname] ?? "/", 301);
+export default function LegacyUtilities() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const tool = new URLSearchParams(window.location.search).get("tool") ?? "";
+    const slug = LEGACY_UTILITY_SLUGS[tool];
+    navigate(slug ? `/${slug}` : "/#consultas", { replace: true });
+  }, [navigate]);
+  return (
+    <main className="container mx-auto px-4 py-16 text-center text-gray-600">
+      Redirecionando... Se nada acontecer, <Link to="/" className="text-blue-600 underline">volte para a página inicial</Link>.
+    </main>
+  );
 }
