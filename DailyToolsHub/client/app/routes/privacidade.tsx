@@ -34,7 +34,7 @@ export default function Privacidade() {
         <p>Algumas ferramentas precisam consultar serviços externos. Nesses casos, o dado digitado é enviado a eles somente para responder à sua consulta:</p>
         <ul>
           <li><strong>API Invertexto</strong>: consultas de CNPJ, CEP, IP, Tabela FIPE, feriados, valor por extenso, código de barras e gerador de dados fictícios.</li>
-          <li><strong>AwesomeAPI</strong>: cotações do conversor de moedas (só os códigos das moedas são enviados).</li>
+          <li><strong>AwesomeAPI e Frankfurter</strong>: cotações do conversor de moedas (só os códigos das moedas são enviados).</li>
           <li><strong>Download de vídeos</strong>: o servidor acessa o link informado para obter o vídeo.</li>
           <li><strong>Google Fonts</strong>: as fontes do site são carregadas dos servidores do Google, que recebem o endereço IP do seu navegador.</li>
         </ul>

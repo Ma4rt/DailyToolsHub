@@ -347,7 +347,7 @@ export const TOOLS: ToolInfo[] = [
     keywords: "cotacao dolar euro cambio real",
     steps: ["Digite o valor", "Escolha as moedas de origem e destino", "Clique em Converter"],
     faq: [
-      { q: "Qual cotação é usada?", a: "A cotação comercial de compra mais recente da AwesomeAPI. Bancos e casas de câmbio cobram taxas e spread, então o valor final pode ser diferente." },
+      { q: "Qual cotação é usada?", a: "A cotação comercial de compra mais recente da AwesomeAPI ou, se ela estiver indisponível, a cotação de referência do Banco Central Europeu (Frankfurter). A fonte usada aparece no resultado. Bancos e casas de câmbio cobram taxas e spread, então o valor final pode ser diferente." },
     ],
   },
   {

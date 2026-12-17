@@ -1,6 +1,7 @@
 import base64
 import ipaddress
 import re
+import sys
 from io import BytesIO
 
 import qrcode
@@ -14,6 +15,7 @@ from urllib3.util.retry import Retry
 
 INVERTEXTO_URL = "https://api.invertexto.com/v1"
 AWESOMEAPI_URL = "https://economia.awesomeapi.com.br/json/last"
+FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest"
 # (tempo para conectar, tempo para responder): falha de conexão é detectada rápido e repetida
 TIMEOUT = (4, 15)
 HOUR = 60 * 60
@@ -271,18 +273,43 @@ def validar_cnpj(request):
     return JsonResponse({"valid": cnpj_is_valid(cnpj), "formatted": formatted})
 
 
+def _awesomeapi_rate(code):
+    response = http.get(f"{AWESOMEAPI_URL}/{code}-BRL", timeout=TIMEOUT)
+    response.raise_for_status()
+    return float(response.json()[f"{code}BRL"]["bid"])
+
+
+def _frankfurter_rate(code):
+    # Cotações de referência do Banco Central Europeu, atualizadas nos dias úteis
+    response = http.get(FRANKFURTER_URL, params={"base": code, "symbols": "BRL"}, timeout=TIMEOUT)
+    response.raise_for_status()
+    return float(response.json()["rates"]["BRL"])
+
+
+RATE_SOURCES = [("AwesomeAPI", _awesomeapi_rate), ("Frankfurter (BCE)", _frankfurter_rate)]
+
+
 def brl_rate(code):
-    """Quantos reais vale 1 unidade da moeda `code` (cotação de compra). Guardada por 5 minutos."""
+    """Quantos reais vale 1 unidade da moeda `code`. Devolve (cotação, fonte); guardada por 5 minutos.
+
+    A AwesomeAPI às vezes recusa pedidos vindos de servidores na nuvem; nesse caso usa a Frankfurter.
+    """
     if code == "BRL":
-        return 1.0
+        return 1.0, None
     key = f"brl_rate:{code}"
-    rate = cache.get(key)
-    if rate is None:
-        response = http.get(f"{AWESOMEAPI_URL}/{code}-BRL", timeout=TIMEOUT)
-        response.raise_for_status()
-        rate = float(response.json()[f"{code}BRL"]["bid"])
-        cache.set(key, rate, 5 * 60)
-    return rate
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    last_error = None
+    for name, fetch in RATE_SOURCES:
+        try:
+            result = (fetch(code), name)
+            cache.set(key, result, 5 * 60)
+            return result
+        except (requests.RequestException, KeyError, ValueError, TypeError) as exc:
+            print(f"[cotação] {name} falhou para {code}: {exc!r}", file=sys.stderr)
+            last_error = exc
+    raise last_error
 
 
 @require_GET
@@ -297,9 +324,11 @@ def converter_moeda(request):
     except ValueError:
         return error("Valor inválido.")
     try:
-        # Conversão cruzada via BRL: funciona para qualquer par suportado pela AwesomeAPI
-        rate = brl_rate(from_currency) / brl_rate(to_currency)
-    except (requests.RequestException, KeyError, ValueError):
+        # Conversão cruzada via BRL: funciona para qualquer par de moedas suportadas
+        from_rate, from_source = brl_rate(from_currency)
+        to_rate, to_source = brl_rate(to_currency)
+        rate = from_rate / to_rate
+    except (requests.RequestException, KeyError, ValueError, TypeError):
         return error("Não foi possível obter a cotação desse par de moedas agora.", 502)
     return JsonResponse({
         "from": from_currency,
@@ -307,5 +336,5 @@ def converter_moeda(request):
         "amount": value,
         "rate": rate,
         "converted": round(value * rate, 4),
-        "source": "AwesomeAPI",
+        "source": from_source or to_source or "-",
     })
