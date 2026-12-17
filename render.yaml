@@ -1,0 +1,34 @@
+# Blueprint do Render (https://render.com/docs/blueprint-spec)
+# O ffmpeg não precisa ser instalado: o backend usa o binário que vem no pacote imageio-ffmpeg.
+services:
+  - type: web
+    name: dailytoolshub-flask
+    runtime: python
+    rootDir: DailyToolsHub/backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: cd flask_app && gunicorn app:app --bind 0.0.0.0:$PORT --timeout 900
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
+  - type: web
+    name: dailytoolshub-django
+    runtime: python
+    rootDir: DailyToolsHub/backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: cd django_app && gunicorn django_app.wsgi --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/utilities/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: INVERTEXTO_TOKEN
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false

@@ -1,14 +1,20 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import axios from "axios";
+import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, saveBlob } from "../lib/api";
+
+export function meta() {
+  return [
+    { title: "Conversor de documentos | DailyToolsHub" },
+    { name: "description", content: "Converta PDF em Word, Word em PDF, TXT em PDF e junte imagens em um PDF." },
+  ];
+}
 
 const CONVERSIONS = [
-  { label: "PDF → DOCX", value: "pdf-to-docx", icon: "📄➡️📝" },
-  { label: "DOCX → PDF", value: "docx-to-pdf", icon: "📝➡️📄" },
-  { label: "TXT → PDF", value: "txt-to-pdf", icon: "📃➡️📄" },
-  { label: "Imagens → PDF", value: "images-to-pdf", icon: "🖼️➡️📄" },
+  { label: "PDF → DOCX", value: "pdf-to-docx", icon: "📄➡️📝", accept: ".pdf,application/pdf", out: "docx" },
+  { label: "DOCX → PDF", value: "docx-to-pdf", icon: "📝➡️📄", accept: ".docx", out: "pdf" },
+  { label: "TXT → PDF", value: "txt-to-pdf", icon: "📃➡️📄", accept: ".txt,text/plain", out: "pdf" },
+  { label: "Imagens → PDF", value: "images-to-pdf", icon: "🖼️➡️📄", accept: "image/*", out: "pdf" },
 ];
-
-const API_URL = import.meta.env.VITE_API_FLASK_URL || "http://localhost:5000";
 
 export default function Converter() {
   const [selected, setSelected] = useState(CONVERSIONS[0].value);
@@ -16,6 +22,16 @@ export default function Converter() {
   const [loading, setLoading] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filename, setFilename] = useState("");
+  const conversion = CONVERSIONS.find((c) => c.value === selected)!;
+
+  // BUG antigo: ao trocar o tipo de conversão o arquivo anterior continuava selecionado
+  const selectConversion = (value: string) => {
+    setSelected(value);
+    setFiles(null);
+    setDownloadUrl(null);
+    setError(null);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFiles(e.target.files);
@@ -44,46 +60,14 @@ export default function Converter() {
         formData,
         { responseType: "blob" }
       );
-      // Tenta obter o nome sugerido pelo backend
-      let filename = "arquivo_convertido.pdf";
-      if (selected === "pdf-to-docx") {
-        filename = "arquivo_convertido.docx";
-      }
-      const disposition = res.headers["content-disposition"];
-      if (disposition && disposition.indexOf("filename=") !== -1) {
-        const match = disposition.match(/filename="?([^";]+)"?/);
-        if (match && match[1]) filename = match[1];
-      }
-      // Define o tipo MIME correto
-      let mimeType = "application/pdf";
-      if (selected === "pdf-to-docx") {
-        mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-      }
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: mimeType }));
-      // Cria o link e faz o download automático
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setDownloadUrl(url); // opcional, caso queira mostrar o link
+      const name = filenameFromDisposition(res.headers["content-disposition"], `arquivo_convertido.${conversion.out}`);
+      const blob = new Blob([res.data], { type: String(res.headers["content-type"] ?? "") });
+      saveBlob(blob, name);
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      setDownloadUrl(URL.createObjectURL(blob));
+      setFilename(name);
     } catch (err: any) {
-      // Tenta extrair mensagem de erro do blob
-      if (err.response && err.response.data) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const json = JSON.parse(reader.result as string);
-            setError(json.error || "Erro ao converter arquivo.");
-          } catch {
-            setError("Erro ao converter arquivo.");
-          }
-        };
-        reader.readAsText(err.response.data);
-      } else {
-        setError("Erro ao converter arquivo.");
-      }
+      setError(await getErrorMessage(err, "Erro ao converter arquivo."));
     } finally {
       setLoading(false);
     }
@@ -95,7 +79,7 @@ export default function Converter() {
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-              <span role="img" aria-label="converter" className="text-4xl animate-spin">🔄</span>
+              <span role="img" aria-label="converter" className="text-4xl">🔄</span>
               Conversor de Documentos
             </h1>
             <p className="text-lg text-gray-600">
@@ -120,7 +104,7 @@ export default function Converter() {
                           ? "border-blue-500 bg-blue-50 text-blue-700 scale-105 shadow-lg"
                           : "border-gray-200 bg-gray-50 text-gray-700 hover:border-blue-300 hover:bg-blue-25"
                       }`}
-                      onClick={() => setSelected(conv.value)}
+                      onClick={() => selectConversion(conv.value)}
                       aria-pressed={selected === conv.value}
                     >
                       <span className="text-2xl">{conv.icon}</span>
@@ -136,9 +120,10 @@ export default function Converter() {
                   Selecione o arquivo
                 </label>
                 <input
+                  key={selected}
                   type="file"
                   multiple={selected === "images-to-pdf"}
-                  accept={selected === "images-to-pdf" ? "image/*" : undefined}
+                  accept={conversion.accept}
                   onChange={handleFileChange}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-gray-900 bg-white"
                 />
@@ -183,7 +168,7 @@ export default function Converter() {
                     </h3>
                     <a
                       href={downloadUrl}
-                      download
+                      download={filename}
                       className="inline-flex items-center gap-2 bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors"
                     >
                       <span className="text-xl">⬇️</span>

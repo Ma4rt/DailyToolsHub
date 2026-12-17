@@ -2,7 +2,7 @@
 
 DailyToolsHub é uma plataforma de utilidades online que oferece:
 - Conversão de arquivos (PDF, DOCX, TXT, imagens, vídeo para áudio)
-- Download de vídeos do YouTube em várias qualidades
+- Download de vídeos (YouTube, Instagram, TikTok e outros sites suportados pelo yt-dlp) ou só o áudio
 - Utilidades via API Invertexto (CNPJ, CEP, IP, QR Code, FIPE, etc)
 - Interface moderna, responsiva e intuitiva
 
@@ -10,7 +10,7 @@ DailyToolsHub é uma plataforma de utilidades online que oferece:
 
 - **Frontend:** React + Vite + TypeScript + Tailwind CSS (pasta `client/`)
 - **Backend:**
-  - Flask (conversão de arquivos, download de vídeos)
+  - Flask (conversão de arquivos, download de vídeos com yt-dlp)
   - Django (utilidades e integração com API Invertexto)
 
 ## Estrutura de Pastas
@@ -22,11 +22,11 @@ DailyToolsHub/
     flask_app/          # Aplicação Flask
     shared/             # Utilitários compartilhados
     requirements.txt    # Dependências Python
+    .env.example        # Modelo das variáveis de ambiente
   client/               # Frontend React
     app/                # Componentes e páginas principais
     public/             # Arquivos estáticos
     package.json        # Dependências JS
-  ffmpeg/               # Binários do ffmpeg (Windows)
   README.md             # Este arquivo
 ```
 
@@ -45,8 +45,9 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-#### Variáveis de ambiente (opcional)
-Crie um arquivo `.env` na pasta backend se precisar configurar tokens ou portas.
+#### Variáveis de ambiente
+Copie `backend/.env.example` para `backend/.env` e preencha o `INVERTEXTO_TOKEN`.
+O `.env` não vai para o git. Nunca coloque tokens ou senhas direto no código.
 
 #### Executando o Flask
 ```bash
@@ -57,7 +58,7 @@ python app.py
 #### Executando o Django
 ```bash
 cd django_app
-django_app\manage.py runserver 8000
+python manage.py runserver 8000
 ```
 
 ### 2. Frontend (React)
@@ -80,27 +81,14 @@ VITE_API_FLASK_URL=http://localhost:5000
 
 - Conversão de documentos (PDF, DOCX, TXT, imagens)
 - Conversão de vídeo para áudio
-- Download de vídeos do YouTube (qualidade alta, média, baixa)
+- Download de vídeos (até 1080p, 720p ou 480p) ou só o áudio em MP3
 - Utilidades via API Invertexto (CNPJ, CEP, IP, QR Code, FIPE, etc)
 - Limpeza automática de arquivos temporários
 
 ## Dependências principais
 
 ### Backend (Python)
-```
-django
-flask
-requests
-PyPDF2
-python-docx
-reportlab
-Pillow
-moviepy
-pytube
-qrcode
-django-cors-headers
-flask-cors
-```
+Veja `DailyToolsHub/backend/requirements.txt`.
 
 ### Frontend (JS/TS)
 ```
@@ -116,7 +104,7 @@ react-router
 ## Observações para Deploy
 - O backend Flask **não é compatível com Vercel**. Use Render, Railway, Heroku, Fly.io, etc.
 - O frontend pode ser hospedado no Vercel, Netlify, etc.
-- O backend precisa de ffmpeg e yt-dlp instalados no ambiente de produção.
+- O `render.yaml` na raiz configura os dois backends no Render (gunicorn). O ffmpeg vem do pacote `imageio-ffmpeg`, sem precisar instalar nada no sistema.
 
 ## Licença
 MIT 

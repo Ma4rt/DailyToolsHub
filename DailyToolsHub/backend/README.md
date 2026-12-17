@@ -1,6 +1,6 @@
 # DailyToolsHub - Backend
 
-Backend do projeto DailyToolsHub com Django (utilidades e download de vídeos) e Flask (conversão de arquivos).
+Backend do projeto DailyToolsHub com Django (utilidades) e Flask (conversão de arquivos e download de vídeos).
 
 ## Estrutura
 
@@ -38,12 +38,8 @@ backend/
    ```
 
 4. **Configurar variáveis de ambiente:**
-   Criar arquivo `.env` na raiz do backend:
-   ```
-   INVERTEXTO_TOKEN=20296|zSXF4wf5WUQn2wVUnV7xYwljGmFC8pnr
-   DJANGO_PORT=8000
-   FLASK_PORT=5000
-   ```
+   Copie `.env.example` para `.env` (na pasta `backend`) e preencha o `INVERTEXTO_TOKEN`
+   (gere o seu em https://api.invertexto.com). O `.env` está no `.gitignore` e **nunca** deve ser commitado.
 
 ## Execução
 
@@ -61,23 +57,19 @@ python app.py
 
 ## Endpoints
 
-### Django (Utilidades e Download de Vídeos)
-
-#### Download de Vídeos
-- `GET /api/download_video/?url=<youtube_url>&quality=<highest|lowest|720p>`
+### Django (Utilidades)
 
 #### API Invertexto
 - `GET /api/cnpj/?cnpj=<cnpj>`
 - `GET /api/faker/?fields=name,cpf&locale=pt_BR`
 - `GET /api/geoip/?ip=<ip>`
-- `GET /api/fipe/brands/?id=<brand_id>`
-- `GET /api/qrcode/?text=<text>`
+- `GET /api/fipe/brands/?id=<1=carros|2=motos|3=caminhões>`
+- `GET /api/qrcode/?text=<text>` (gerado localmente)
 - `GET /api/cep/?cep=<cep>`
 - `GET /api/holidays/?year=<year>`
-- `GET /api/validator/cpf/?cpf=<cpf>`
-- `GET /api/validator/cnpj/?cnpj=<cnpj>`
-- `GET /api/currency/?from=<from>&to=<to>&amount=<amount>`
-- `GET /api/validator/email/?email=<email>`
+- `GET /api/validator/cpf/?cpf=<cpf>` (calculado localmente)
+- `GET /api/validator/cnpj/?cnpj=<cnpj>` (calculado localmente)
+- `GET /api/currency/?from=<from>&to=<to>&amount=<amount>` (AwesomeAPI)
 - `GET /api/number/?number=<number>`
 - `GET /api/barcode/?text=<text>&type=code39&font=arial`
 
@@ -89,17 +81,19 @@ python app.py
 - `POST /convert/txt-to-pdf` - TXT → PDF
 - `POST /convert/images-to-pdf` - Imagens → PDF
 - `POST /convert/video-to-audio` - Vídeo → Áudio
+- `POST /download/video` - JSON `{url, tipo: video|audio, qualidade: alta|media|baixa}` (yt-dlp; YouTube, Instagram, TikTok, etc.)
+- `GET /health`
 
 ## Funcionalidades
 
 ### Django
-- **Download de Vídeos:** Baixa vídeos do YouTube em diferentes qualidades
 - **API Invertexto:** Integração completa com todas as funcionalidades da API
 
 ### Flask
 - **Conversão de Documentos:** Conversão entre formatos PDF, DOCX, TXT
 - **Conversão de Imagens:** Múltiplas imagens para PDF
 - **Extração de Áudio:** Extrai áudio de vídeos
+- **Download de Vídeos:** via yt-dlp, em até 1080p/720p/480p ou só o áudio em MP3
 
 ### Utilitários
 - **Limpeza Automática:** Remove arquivos temporários antigos
@@ -115,12 +109,4 @@ python app.py
 
 ## Dependências
 
-- django
-- flask
-- requests
-- PyPDF2
-- python-docx
-- reportlab
-- Pillow
-- moviepy
-- pytube 
+Veja `requirements.txt`. O ffmpeg do sistema é usado se estiver no PATH; senão, o binário do pacote `imageio-ffmpeg` (instalado junto com o moviepy).

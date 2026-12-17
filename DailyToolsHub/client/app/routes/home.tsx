@@ -1,4 +1,11 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
+
+export function meta() {
+  return [
+    { title: "DailyToolsHub - Ferramentas para o dia a dia" },
+    { name: "description", content: "Converta documentos, extraia áudio, baixe vídeos e consulte CNPJ, CEP, FIPE, feriados e mais. Grátis." },
+  ];
+}
 
 export default function Home() {
   const tools = [
@@ -18,7 +25,7 @@ export default function Home() {
     },
     {
       title: "Download de Vídeos",
-      description: "Baixe vídeos do YouTube",
+      description: "Baixe vídeos ou áudio de YouTube, Instagram, TikTok e mais",
       icon: "📥",
       path: "/video-download",
       color: "bg-red-500 hover:bg-red-600",
@@ -46,7 +53,7 @@ export default function Home() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-          {tools.map((tool, index) => (
+          {tools.map((tool) => (
             <Link
               key={tool.path}
               to={tool.path}

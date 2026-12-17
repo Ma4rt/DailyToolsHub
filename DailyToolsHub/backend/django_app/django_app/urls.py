@@ -21,7 +21,6 @@ from . import views
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/utilities/', views.utilities, name='utilities'),
-    path('api/download_video/', views.download_video, name='download_video'),
     
     # API Invertexto endpoints
     path('api/cnpj/', views.consulta_cnpj, name='consulta_cnpj'),

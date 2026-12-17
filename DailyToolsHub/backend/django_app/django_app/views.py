@@ -1,278 +1,280 @@
-from django.http import JsonResponse, FileResponse
-from django.views.decorators.http import require_GET, require_POST
-from django.views.decorators.csrf import csrf_exempt
-import requests
-import json
-import os
-from pytube import YouTube
-import qrcode
 import base64
+import ipaddress
+import re
 from io import BytesIO
 
-INVERTEXTO_TOKEN = "20296|zSXF4wf5WUQn2wVUnV7xYwljGmFC8pnr"
-BASE_URL = "https://api.invertexto.com/v1"
-DOWNLOAD_FOLDER = os.path.abspath(os.path.join(os.path.dirname(__file__), '../downloads'))
+import qrcode
+import requests
+from django.conf import settings
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
 
-os.makedirs(DOWNLOAD_FOLDER, exist_ok=True)
+INVERTEXTO_URL = "https://api.invertexto.com/v1"
+AWESOMEAPI_URL = "https://economia.awesomeapi.com.br/json/last"
+TIMEOUT = 15
 
-def make_invertexto_request(endpoint, params=None):
-    """Faz requisição para a API Invertexto"""
-    headers = {"Authorization": f"Bearer {INVERTEXTO_TOKEN}"}
-    url = f"{BASE_URL}/{endpoint}"
+
+def error(message, status=400):
+    return JsonResponse({"error": message}, status=status)
+
+
+def only_digits(value):
+    return re.sub(r"\D", "", value or "")
+
+
+def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado."):
+    """Chama a API Invertexto e devolve uma JsonResponse com o status HTTP correto."""
+    if not settings.INVERTEXTO_TOKEN:
+        return error("Serviço não configurado: defina INVERTEXTO_TOKEN no arquivo .env do backend.", 503)
     try:
-        response = requests.get(url, headers=headers, params=params)
-        response.raise_for_status()
-        
-        # Verificar se a resposta é JSON válido
+        response = requests.get(
+            f"{INVERTEXTO_URL}/{endpoint}",
+            params={**(params or {}), "token": settings.INVERTEXTO_TOKEN},
+            timeout=TIMEOUT,
+        )
+    except requests.RequestException:
+        return error("Não foi possível conectar ao serviço externo. Tente novamente.", 502)
+
+    if response.status_code == 422:
         try:
-            return response.json()
-        except json.JSONDecodeError as e:
-            # Se não for JSON válido, retornar o conteúdo da resposta para debug
-            return {
-                "error": f"Resposta inválida da API: {str(e)}",
-                "response_text": response.text[:200],  # Primeiros 200 caracteres
-                "status_code": response.status_code
-            }
-            
-    except requests.exceptions.RequestException as e:
-        return {"error": f"Erro na requisição: {str(e)}"}
-    except Exception as e:
-        return {"error": f"Erro inesperado: {str(e)}"}
+            message = response.json().get("message") or not_found
+        except ValueError:
+            message = not_found
+        return error(message, 404)
+    if response.status_code in (401, 403):
+        return error("Token da API Invertexto inválido ou expirado.", 502)
+    if response.status_code == 429:
+        return error("Limite de consultas atingido. Tente novamente mais tarde.", 429)
+    if not response.ok:
+        return error("O serviço externo retornou um erro. Tente novamente.", 502)
+    try:
+        return JsonResponse(response.json(), safe=False)
+    except ValueError:
+        return error("Resposta inválida do serviço externo.", 502)
+
 
 @require_GET
 def utilities(request):
-    return JsonResponse({'message': 'Endpoint de utilidades funcionando.'})
+    return JsonResponse({"message": "Endpoint de utilidades funcionando."})
 
-@require_GET
-def download_video(request):
-    url = request.GET.get('url')
-    quality = request.GET.get('quality', 'highest')
-    
-    if not url:
-        return JsonResponse({'error': 'URL do YouTube não fornecida'}, status=400)
-    
-    try:
-        yt = YouTube(url)
-        
-        if quality == 'highest':
-            video = yt.streams.get_highest_resolution()
-        elif quality == 'lowest':
-            video = yt.streams.get_lowest_resolution()
-        else:
-            # Tentar encontrar a qualidade específica
-            video = yt.streams.filter(res=quality).first()
-            if not video:
-                video = yt.streams.get_highest_resolution()
-        
-        # Download do vídeo
-        filename = f"{yt.title.replace(' ', '_')}.mp4"
-        filepath = os.path.join(DOWNLOAD_FOLDER, filename)
-        video.download(output_path=DOWNLOAD_FOLDER, filename=filename)
-        
-        # Retornar o arquivo para download
-        response = FileResponse(open(filepath, 'rb'))
-        response['Content-Disposition'] = f'attachment; filename="{filename}"'
-        return response
-        
-    except Exception as e:
-        return JsonResponse({'error': f'Erro ao baixar vídeo: {str(e)}'}, status=400)
 
-# API Invertexto endpoints
+# ---------------------------------------------------------------------------
+# Consultas via Invertexto
+# ---------------------------------------------------------------------------
+
 @require_GET
 def consulta_cnpj(request):
-    cnpj = request.GET.get('cnpj')
-    if not cnpj:
-        return JsonResponse({'error': 'CNPJ não fornecido'}, status=400)
-    result = make_invertexto_request(f"cnpj/{cnpj}")
-    return JsonResponse(result)
+    cnpj = only_digits(request.GET.get("cnpj"))
+    if len(cnpj) != 14:
+        return error("O CNPJ deve ter 14 dígitos.")
+    if not cnpj_is_valid(cnpj):
+        return error("CNPJ inválido (dígitos verificadores não conferem).")
+    return invertexto(f"cnpj/{cnpj}", not_found="CNPJ não encontrado.")
+
 
 @require_GET
 def gerar_pessoa_fake(request):
-    fields = request.GET.get('fields', 'name,cpf')
-    locale = request.GET.get('locale', 'pt_BR')
-    params = {'fields': fields, 'locale': locale}
-    result = make_invertexto_request("faker", params)
-    return JsonResponse(result)
+    fields = request.GET.get("fields", "name,cpf")
+    locale = request.GET.get("locale", "pt_BR")
+    return invertexto("faker", {"fields": fields, "locale": locale})
+
+
+def client_ip(request):
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "")
+
 
 @require_GET
 def consulta_ip(request):
-    ip = request.GET.get('ip')
+    ip = (request.GET.get("ip") or "").strip()
     if not ip:
-        return JsonResponse({'error': 'IP não fornecido'}, status=400)
-    result = make_invertexto_request(f"geoip/{ip}")
-    return JsonResponse(result)
+        return error("IP não fornecido.")
+    if ip.lower() == "me":
+        ip = client_ip(request)
+        try:
+            is_public = ipaddress.ip_address(ip).is_global
+        except ValueError:
+            is_public = False
+        # Rodando localmente o IP do cliente é 127.0.0.1: consulta sem IP,
+        # e a API usa o IP público de quem fez a chamada (o próprio servidor/PC).
+        return invertexto(f"geoip/{ip}" if is_public else "geoip")
+    try:
+        parsed = ipaddress.ip_address(ip)
+    except ValueError:
+        return error("Endereço IP inválido.")
+    if not parsed.is_global:
+        return error("Este é um IP privado/local (ex.: 192.168.x.x) e não tem localização pública.")
+    return invertexto(f"geoip/{ip}")
+
 
 @require_GET
 def consulta_marcas_fipe(request):
-    brand_id = request.GET.get('id')
+    brand_id = request.GET.get("id")
     if not brand_id:
-        return JsonResponse({'error': 'ID da marca não fornecido'}, status=400)
-    result = make_invertexto_request(f"fipe/brands/{brand_id}")
-    return JsonResponse(result, safe=False)
+        return error("ID da marca não fornecido.")
+    return invertexto(f"fipe/brands/{brand_id}")
 
-@require_GET
-def gerar_qr_code(request):
-    text = request.GET.get('text')
-    if not text:
-        return JsonResponse({'error': 'Texto não fornecido'}, status=400)
-    
-    try:
-        # Gerar QR Code localmente
-        qr = qrcode.QRCode(
-            version=1,
-            error_correction=qrcode.constants.ERROR_CORRECT_L,
-            box_size=10,
-            border=4,
-        )
-        qr.add_data(text)
-        qr.make(fit=True)
-
-        # Criar imagem
-        img = qr.make_image(fill_color="black", back_color="white")
-        
-        # Converter para base64
-        buffer = BytesIO()
-        img.save(buffer, 'PNG')
-        img_str = base64.b64encode(buffer.getvalue()).decode()
-        
-        return JsonResponse({
-            'url': f'data:image/png;base64,{img_str}',
-            'text': text
-        })
-        
-    except Exception as e:
-        return JsonResponse({'error': f'Erro ao gerar QR Code: {str(e)}'}, status=500)
 
 @require_GET
 def consulta_cep(request):
-    cep = request.GET.get('cep')
-    if not cep:
-        return JsonResponse({'error': 'CEP não fornecido'}, status=400)
-    result = make_invertexto_request(f"cep/{cep}")
-    return JsonResponse(result)
+    cep = only_digits(request.GET.get("cep"))
+    if len(cep) != 8:
+        return error("O CEP deve ter 8 dígitos.")
+    return invertexto(f"cep/{cep}", not_found="CEP não encontrado.")
+
 
 @require_GET
 def consulta_feriados(request):
-    year = request.GET.get('year')
-    if not year:
-        return JsonResponse({'error': 'Ano não fornecido'}, status=400)
-    result = make_invertexto_request(f"holidays/{year}")
-    return JsonResponse(result, safe=False)
+    year = request.GET.get("year", "")
+    if not year.isdigit() or not 1900 <= int(year) <= 2100:
+        return error("Informe um ano entre 1900 e 2100.")
+    return invertexto(f"holidays/{year}")
 
-@require_GET
-def validar_cpf(request):
-    cpf = request.GET.get('cpf')
-    if not cpf:
-        return JsonResponse({'error': 'CPF não fornecido'}, status=400)
-    params = {'token': INVERTEXTO_TOKEN, 'value': cpf}
-    url = "https://api.invertexto.com/v1/validator"
-    try:
-        response = requests.get(url, params=params)
-        response.raise_for_status()
-        return JsonResponse(response.json())
-    except Exception as e:
-        return JsonResponse({'error': f'Erro na requisição: {str(e)}'}, status=400)
-
-@require_GET
-def validar_cnpj(request):
-    cnpj = request.GET.get('cnpj')
-    if not cnpj:
-        return JsonResponse({'error': 'CNPJ não fornecido'}, status=400)
-    params = {'token': INVERTEXTO_TOKEN, 'value': cnpj}
-    url = "https://api.invertexto.com/v1/validator"
-    try:
-        response = requests.get(url, params=params)
-        response.raise_for_status()
-        return JsonResponse(response.json())
-    except Exception as e:
-        return JsonResponse({'error': f'Erro na requisição: {str(e)}'}, status=400)
-
-@require_GET
-def converter_moeda(request):
-    from_currency = request.GET.get('from')
-    to_currency = request.GET.get('to')
-    amount = request.GET.get('amount')
-    if not all([from_currency, to_currency, amount]):
-        return JsonResponse({'error': 'Parâmetros from, to e amount são obrigatórios'}, status=400)
-    try:
-        # Tenta AwesomeAPI
-        url = f"https://economia.awesomeapi.com.br/json/last/{from_currency}-{to_currency}"
-        response = requests.get(url)
-        response.raise_for_status()
-        data = response.json()
-        pair = f"{from_currency}{to_currency}"
-        if pair in data:
-            rate = float(data[pair]['bid'])
-            converted = float(amount) * rate
-            return JsonResponse({
-                'from': from_currency,
-                'to': to_currency,
-                'amount': amount,
-                'rate': rate,
-                'converted': converted,
-                'source': 'AwesomeAPI'
-            })
-        # Se não encontrar na AwesomeAPI, tenta ExchangeRate-API (gratuita, mas precisa de chave se for produção)
-        url2 = f"https://api.exchangerate.host/convert?from={from_currency}&to={to_currency}&amount={amount}"
-        response2 = requests.get(url2)
-        response2.raise_for_status()
-        data2 = response2.json()
-        if data2.get('success'):
-            return JsonResponse({
-                'from': from_currency,
-                'to': to_currency,
-                'amount': amount,
-                'rate': data2['info']['rate'],
-                'converted': data2['result'],
-                'source': 'ExchangeRate-API'
-            })
-        return JsonResponse({'error': 'Par de moedas não encontrado em nenhuma API'}, status=400)
-    except Exception as e:
-        return JsonResponse({'error': f'Erro na requisição: {str(e)}'}, status=400)
 
 @require_GET
 def numero_por_extenso(request):
-    number = request.GET.get('number')
-    if not number:
-        return JsonResponse({'error': 'Número não fornecido'}, status=400)
-    params = {
-        'token': INVERTEXTO_TOKEN,
-        'number': number,
-        'language': 'pt',
-        'currency': 'BRL',
-    }
-    url = f"{BASE_URL}/number-to-words"
+    number = (request.GET.get("number") or "").strip().replace(",", ".")
     try:
-        response = requests.get(url, params=params)
-        response.raise_for_status()
-        return JsonResponse(response.json())
-    except Exception as e:
-        return JsonResponse({'error': f'Erro na requisição: {str(e)}'}, status=400)
+        float(number)
+    except ValueError:
+        return error("Informe um número válido.")
+    return invertexto("number-to-words", {"number": number, "language": "pt", "currency": "BRL"})
+
+
+BARCODE_RULES = {
+    "ean13": (r"\d{12,13}", "EAN-13 exige 12 ou 13 dígitos numéricos."),
+    "ean8": (r"\d{7,8}", "EAN-8 exige 7 ou 8 dígitos numéricos."),
+    "upca": (r"\d{11,12}", "UPC-A exige 11 ou 12 dígitos numéricos."),
+    "upce": (r"\d{6,8}", "UPC-E exige de 6 a 8 dígitos numéricos."),
+    "itf14": (r"\d{13,14}", "ITF-14 exige 13 ou 14 dígitos numéricos."),
+}
+
 
 @require_GET
 def gerar_codigo_barras(request):
-    text = request.GET.get('text')
-    barcode_type = request.GET.get('type', 'code39')
-    font = request.GET.get('font', 'arial')
+    text = (request.GET.get("text") or "").strip()
+    barcode_type = request.GET.get("type", "code128")
     if not text:
-        return JsonResponse({'error': 'Texto não fornecido'}, status=400)
-    params = {
-        'token': INVERTEXTO_TOKEN,
-        'text': text,
-        'type': barcode_type,
-        'font': font
-    }
-    url = f"{BASE_URL}/barcode"
+        return error("Texto não fornecido.")
+    rule = BARCODE_RULES.get(barcode_type)
+    if rule and not re.fullmatch(rule[0], text):
+        return error(rule[1])
+    if not settings.INVERTEXTO_TOKEN:
+        return error("Serviço não configurado: defina INVERTEXTO_TOKEN no arquivo .env do backend.", 503)
     try:
-        response = requests.get(url, params=params)
-        response.raise_for_status()
-        content_type = response.headers.get('Content-Type', '')
-        if content_type.startswith('image/'):
-            # Retorna imagem em base64
-            img_base64 = base64.b64encode(response.content).decode()
-            return JsonResponse({'image_base64': img_base64, 'content_type': content_type})
-        else:
-            # Tenta retornar JSON normalmente
-            return JsonResponse(response.json())
-    except Exception as e:
-        return JsonResponse({'error': f'Erro na requisição: {str(e)}'}, status=400) 
+        response = requests.get(
+            f"{INVERTEXTO_URL}/barcode",
+            params={"token": settings.INVERTEXTO_TOKEN, "text": text, "type": barcode_type, "font": "arial"},
+            timeout=TIMEOUT,
+        )
+    except requests.RequestException:
+        return error("Não foi possível conectar ao serviço externo. Tente novamente.", 502)
+    content_type = response.headers.get("Content-Type", "")
+    # Em caso de erro a API também devolve uma imagem (com a mensagem desenhada), por isso checar o status
+    if response.ok and content_type.startswith("image/"):
+        return JsonResponse({
+            "image_base64": base64.b64encode(response.content).decode(),
+            "content_type": content_type,
+        })
+    return error("Não foi possível gerar o código de barras com esse texto e formato.", 400)
+
+
+# ---------------------------------------------------------------------------
+# Geradas/calculadas localmente (sem depender de API externa)
+# ---------------------------------------------------------------------------
+
+@require_GET
+def gerar_qr_code(request):
+    text = request.GET.get("text")
+    if not text:
+        return error("Texto não fornecido.")
+    if len(text) > 2000:
+        return error("Texto muito longo para um QR Code (máx. 2000 caracteres).")
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=4)
+    qr.add_data(text)
+    qr.make(fit=True)
+    buffer = BytesIO()
+    qr.make_image(fill_color="black", back_color="white").save(buffer, "PNG")
+    return JsonResponse({
+        "url": "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode(),
+        "text": text,
+    })
+
+
+def cpf_is_valid(cpf):
+    if len(cpf) != 11 or cpf == cpf[0] * 11:
+        return False
+    for size in (9, 10):
+        total = sum(int(cpf[i]) * (size + 1 - i) for i in range(size))
+        digit = (total * 10) % 11 % 10
+        if digit != int(cpf[size]):
+            return False
+    return True
+
+
+def cnpj_is_valid(cnpj):
+    if len(cnpj) != 14 or cnpj == cnpj[0] * 14:
+        return False
+    for size in (12, 13):
+        weights = list(range(size - 7, 1, -1)) + list(range(9, 1, -1))
+        total = sum(int(d) * w for d, w in zip(cnpj[:size], weights))
+        rest = total % 11
+        digit = 0 if rest < 2 else 11 - rest
+        if digit != int(cnpj[size]):
+            return False
+    return True
+
+
+@require_GET
+def validar_cpf(request):
+    cpf = only_digits(request.GET.get("cpf"))
+    if not cpf:
+        return error("CPF não fornecido.")
+    formatted = f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}" if len(cpf) == 11 else cpf
+    return JsonResponse({"valid": cpf_is_valid(cpf), "formatted": formatted})
+
+
+@require_GET
+def validar_cnpj(request):
+    cnpj = only_digits(request.GET.get("cnpj"))
+    if not cnpj:
+        return error("CNPJ não fornecido.")
+    formatted = f"{cnpj[:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:]}" if len(cnpj) == 14 else cnpj
+    return JsonResponse({"valid": cnpj_is_valid(cnpj), "formatted": formatted})
+
+
+def brl_rate(code):
+    """Quantos reais vale 1 unidade da moeda `code` (cotação de compra)."""
+    if code == "BRL":
+        return 1.0
+    response = requests.get(f"{AWESOMEAPI_URL}/{code}-BRL", timeout=TIMEOUT)
+    response.raise_for_status()
+    return float(response.json()[f"{code}BRL"]["bid"])
+
+
+@require_GET
+def converter_moeda(request):
+    from_currency = (request.GET.get("from") or "").upper()
+    to_currency = (request.GET.get("to") or "").upper()
+    amount = (request.GET.get("amount") or "").replace(",", ".")
+    if not all([from_currency, to_currency, amount]):
+        return error("Parâmetros from, to e amount são obrigatórios.")
+    try:
+        value = float(amount)
+    except ValueError:
+        return error("Valor inválido.")
+    try:
+        # Conversão cruzada via BRL: funciona para qualquer par suportado pela AwesomeAPI
+        rate = brl_rate(from_currency) / brl_rate(to_currency)
+    except (requests.RequestException, KeyError, ValueError):
+        return error("Não foi possível obter a cotação desse par de moedas agora.", 502)
+    return JsonResponse({
+        "from": from_currency,
+        "to": to_currency,
+        "amount": value,
+        "rate": rate,
+        "converted": round(value * rate, 4),
+        "source": "AwesomeAPI",
+    })
