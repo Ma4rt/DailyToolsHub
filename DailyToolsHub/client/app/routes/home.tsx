@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { CATEGORIES, TOOLS } from "../tools/registry";
 
@@ -23,6 +23,12 @@ function normalize(text: string) {
 
 export default function Home() {
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  // Campo não controlado: o que a pessoa digitar antes de a página ficar interativa não é apagado
+  // pela hidratação, e é aplicado assim que o React assume a página.
+  useEffect(() => {
+    if (searchRef.current?.value) setQuery(searchRef.current.value);
+  }, []);
   // Palavras longas são comparadas pelo começo, para "conversao" achar "conversor" e "consultar" achar "consulta"
   const terms = normalize(query)
     .split(/\s+/)
@@ -49,7 +55,7 @@ export default function Home() {
         <input
           id="busca"
           type="search"
-          value={query}
+          ref={searchRef}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="O que você precisa fazer? Ex.: juntar fotos em PDF, consultar CEP..."
           className="w-full px-5 py-4 text-lg border border-gray-300 rounded-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
