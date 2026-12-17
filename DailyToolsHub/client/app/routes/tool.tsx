@@ -1,9 +1,11 @@
-import { data, Link } from "react-router";
+import { data, Link, redirect } from "react-router";
 import type { Route } from "./+types/tool";
-import { CATEGORIES, getTool, TOOLS } from "../tools/registry";
+import { CATEGORIES, getTool, RENAMED_SLUGS, TOOLS } from "../tools/registry";
 import { TOOL_COMPONENTS } from "../tools/components";
 
 export function loader({ params, request }: Route.LoaderArgs) {
+  const renamed = params.slug && RENAMED_SLUGS[params.slug];
+  if (renamed) throw redirect(`/${renamed}`, 301);
   const tool = getTool(params.slug);
   if (!tool || !TOOL_COMPONENTS[tool.slug]) {
     throw data(null, { status: 404 });

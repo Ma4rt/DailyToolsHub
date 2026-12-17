@@ -38,11 +38,13 @@ def only_digits(value):
     return re.sub(r"\D", "", value or "")
 
 
-def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado.", cache_for=0):
+def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado.", cache_for=0, api_message=True):
     """Chama a API Invertexto e devolve uma JsonResponse com o status HTTP correto.
 
     cache_for: segundos para guardar a resposta (dados que mudam pouco, como CEP e feriados),
     evitando gastar cota e depender da API para consultas repetidas.
+    api_message: usa a mensagem da API quando ela diz que não encontrou; False usa not_found
+    (para mensagens técnicas, como "O campo fipe_code não contém um valor válido").
     """
     if not settings.INVERTEXTO_TOKEN:
         return error("Serviço não configurado: defina INVERTEXTO_TOKEN no arquivo .env do backend.", 503)
@@ -62,7 +64,7 @@ def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado.", 
 
     if response.status_code == 422:
         try:
-            message = response.json().get("message") or not_found
+            message = (api_message and response.json().get("message")) or not_found
         except ValueError:
             message = not_found
         if cache_for:
@@ -141,10 +143,27 @@ def consulta_ip(request):
 
 @require_GET
 def consulta_marcas_fipe(request):
-    brand_id = request.GET.get("id")
-    if not brand_id:
-        return error("ID da marca não fornecido.")
-    return invertexto(f"fipe/brands/{brand_id}", cache_for=DAY)
+    # "id" é o tipo de veículo: 1 = carros, 2 = motos, 3 = caminhões
+    vehicle_type = request.GET.get("id", "")
+    if vehicle_type not in ("1", "2", "3"):
+        return error("Tipo de veículo inválido.")
+    return invertexto(f"fipe/brands/{vehicle_type}", cache_for=DAY)
+
+
+@require_GET
+def consulta_modelos_fipe(request):
+    brand_id = request.GET.get("brand", "")
+    if not re.fullmatch(r"\d{1,6}", brand_id):
+        return error("Marca inválida.")
+    return invertexto(f"fipe/models/{brand_id}", not_found="Nenhum modelo encontrado para essa marca.", cache_for=DAY, api_message=False)
+
+
+@require_GET
+def consulta_valor_fipe(request):
+    fipe_code = request.GET.get("code", "")
+    if not re.fullmatch(r"\d{6}-\d", fipe_code):
+        return error("Código FIPE inválido. O formato é 000000-0.")
+    return invertexto(f"fipe/years/{fipe_code}", not_found="Código FIPE não encontrado.", cache_for=DAY, api_message=False)
 
 
 @require_GET

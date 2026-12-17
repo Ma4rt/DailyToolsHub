@@ -38,7 +38,7 @@ export default function Privacidade() {
           <li><strong>Download de vídeos</strong>: o servidor acessa o link informado para obter o vídeo.</li>
           <li><strong>Google Fonts</strong>: as fontes do site são carregadas dos servidores do Google, que recebem o endereço IP do seu navegador.</li>
         </ul>
-        <p>A validação de CPF/CNPJ e o gerador de QR Code são calculados no nosso próprio servidor, sem envio a terceiros.</p>
+        <p>A validação de CPF/CNPJ e o desenho dos QR Codes (inclusive o do Pix) são feitos no nosso próprio servidor, sem envio a terceiros. As calculadoras de salário, rescisão, férias, 13º e dias úteis funcionam só no seu navegador: os valores digitados não são enviados.</p>
       </section>
 
       <section>

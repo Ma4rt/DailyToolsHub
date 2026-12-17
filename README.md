@@ -3,7 +3,10 @@
 DailyToolsHub é uma plataforma de utilidades online que oferece:
 - Conversão de arquivos (PDF, DOCX, TXT, imagens, vídeo para áudio)
 - Download de vídeos (YouTube, Instagram, TikTok e outros sites suportados pelo yt-dlp) ou só o áudio
-- Utilidades via API Invertexto (CNPJ, CEP, IP, QR Code, FIPE, etc)
+- PDF no navegador: juntar e dividir; comprimir no servidor
+- Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
+- Gerador de QR Code e de QR Code Pix (com download e impressão)
+- Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
 - Interface moderna, responsiva e intuitiva
 
 ## Arquitetura
@@ -94,15 +97,33 @@ Pronto: a página, o card na página inicial, a busca, o menu de categorias e o 
 
 ### Contato nas páginas legais
 
-Defina `VITE_CONTACT_EMAIL` no `.env` do `client` para mostrar um e-mail de contato em Privacidade e Termos
-(sem ele, é exibido o link de issues do GitHub).
+Defina `VITE_CONTACT_EMAIL` no `.env` do `client` para trocar o e-mail de contato mostrado em Privacidade e Termos
+(sem ele, é usado dailytoolshubcontato@gmail.com).
+
+### Calculadoras: atualização anual (todo janeiro)
+
+As calculadoras de salário líquido, rescisão, férias e 13º usam as tabelas de INSS e IR do ano. Elas ficam todas
+no bloco `TABELAS` no começo de `client/app/lib/clt.ts`:
+
+1. Quando sair a portaria do INSS do ano (normalmente em janeiro, depois do decreto do salário mínimo), atualize
+   `SALARIO_MINIMO`, `INSS_FAIXAS` e `ANO_TABELAS`.
+2. Se a Receita mudar a tabela do IR, atualize `IRRF_FAIXAS`, `IRRF_DEDUCAO_DEPENDENTE`,
+   `IRRF_DESCONTO_SIMPLIFICADO` e `IRRF_REDUCAO`.
+3. Atualize os valores esperados em `client/tests/clt.test.ts` e rode `npm test` dentro de `client`.
+4. Revise os textos com valores no catálogo (`registry.ts`, FAQ do salário líquido).
+
+Os testes (`npm test`, Node 23.6 ou mais novo) também conferem o Pix contra o exemplo oficial do Banco Central e a
+contagem de dias úteis com os feriados nacionais.
 
 ## Funcionalidades
 
 - Conversão de documentos (PDF, DOCX, TXT, imagens)
 - Conversão de vídeo para áudio
 - Download de vídeos (até 1080p, 720p ou 480p) ou só o áudio em MP3
-- Utilidades via API Invertexto (CNPJ, CEP, IP, QR Code, FIPE, etc)
+- PDF no navegador: juntar e dividir; comprimir no servidor
+- Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
+- Gerador de QR Code e de QR Code Pix (com download e impressão)
+- Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
 - Limpeza automática de arquivos temporários
 
 ## Dependências principais

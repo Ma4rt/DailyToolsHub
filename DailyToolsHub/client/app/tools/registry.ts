@@ -4,11 +4,12 @@
  * Só dados aqui (sem React), para poder ser usado também em loaders e no sitemap.
  */
 
-export type CategoryKey = "documentos" | "video" | "consultas" | "geradores" | "dinheiro";
+export type CategoryKey = "documentos" | "video" | "trabalho" | "consultas" | "geradores" | "dinheiro";
 
 export const CATEGORIES: { key: CategoryKey; label: string; icon: string }[] = [
   { key: "documentos", label: "Documentos e PDF", icon: "📄" },
   { key: "video", label: "Vídeo e áudio", icon: "🎬" },
+  { key: "trabalho", label: "Trabalho e salário", icon: "💼" },
   { key: "consultas", label: "Consultas", icon: "🔎" },
   { key: "geradores", label: "Validadores e geradores", icon: "🧾" },
   { key: "dinheiro", label: "Dinheiro", icon: "💰" },
@@ -236,17 +237,20 @@ export const TOOLS: ToolInfo[] = [
     ],
   },
   {
-    slug: "marcas-tabela-fipe",
+    slug: "tabela-fipe",
     category: "consultas",
     icon: "🚗",
-    name: "Marcas FIPE",
-    title: "Tabela FIPE: marcas de veículos",
-    seoTitle: "Tabela FIPE: lista de marcas de carros, motos e caminhões",
-    description: "Veja todas as marcas de carros, motos e caminhões cadastradas na Tabela FIPE.",
-    keywords: "fipe carro moto caminhao marca veiculo",
-    steps: ["Escolha o tipo de veículo", "Clique em Listar Marcas"],
+    name: "Tabela FIPE",
+    title: "Tabela FIPE: consultar o valor de carros, motos e caminhões",
+    seoTitle: "Tabela FIPE: consulta de preço de carros, motos e caminhões",
+    description: "Consulte o valor da Tabela FIPE do mês por marca, modelo e ano. Carros, motos e caminhões, grátis e sem cadastro.",
+    keywords: "fipe preco valor carro moto caminhao veiculo usado seguro ipva",
+    steps: ["Escolha o tipo de veículo e a marca", "Digite parte do nome do modelo e toque nele", "Veja o valor de cada ano e combustível"],
     faq: [
-      { q: "Dá para ver o preço do veículo?", a: "Ainda não: em breve a consulta completa de valor por marca, modelo e ano." },
+      { q: "A tabela é do mês atual?", a: "Sim. O resultado mostra o mês de referência, e a FIPE atualiza os preços todo mês." },
+      { q: "O que é o \"Zero Km\"?", a: "É o preço de referência do modelo novo, saindo da concessionária." },
+      { q: "Por que o valor que me ofereceram é diferente?", a: "A FIPE é a média de preços anunciados no país. O valor real depende de conservação, quilometragem, opcionais e da região." },
+      { q: "Para que serve a Tabela FIPE?", a: "É a referência usada por seguradoras para indenização, por bancos em financiamentos e por vários estados no cálculo do IPVA." },
     ],
   },
   {
@@ -341,7 +345,116 @@ export const TOOLS: ToolInfo[] = [
       { q: "Posso usar em produtos para vender?", a: "Para vender no varejo o código EAN precisa ser registrado na GS1 Brasil. O gerador apenas desenha o código." },
     ],
   },
+  // ------------------------------------------------------------------ Trabalho e salário
+  {
+    slug: "calculadora-salario-liquido",
+    category: "trabalho",
+    icon: "💵",
+    name: "Salário líquido",
+    title: "Calculadora de salário líquido 2026",
+    seoTitle: "Calculadora de salário líquido 2026 (INSS e IR atualizados)",
+    description: "Descubra quanto vai cair na conta: salário líquido com INSS, IR 2026 (isenção até R$ 5 mil), dependentes e vale-transporte.",
+    keywords: "salario liquido bruto inss irrf imposto renda desconto holerite contracheque clt receber quanto",
+    steps: ["Digite o salário bruto", "Informe dependentes e outros descontos, se tiver", "Clique em Calcular e veja cada desconto explicado"],
+    faq: [
+      { q: "Quem ganha até R$ 5.000 paga Imposto de Renda?", a: "Não. Desde janeiro de 2026 (Lei 15.270/2025), quem recebe até R$ 5.000 por mês fica isento, e o imposto diminui aos poucos até R$ 7.350." },
+      { q: "Como o INSS é calculado?", a: "Por faixas: 7,5% até R$ 1.621,00; 9% até R$ 2.902,84; 12% até R$ 4.354,27; e 14% até o teto de R$ 8.475,55. Cada alíquota vale só para a parte do salário dentro da faixa." },
+      { q: "O FGTS é descontado do salário?", a: "Não. Os 8% do FGTS são pagos pela empresa, além do salário." },
+      { q: "O que é o desconto simplificado?", a: "Um desconto fixo de R$ 607,20 que pode substituir as deduções do IR. A calculadora usa automaticamente o que for melhor para você." },
+    ],
+  },
+  {
+    slug: "calculadora-rescisao",
+    category: "trabalho",
+    icon: "📋",
+    name: "Rescisão trabalhista",
+    title: "Calculadora de rescisão trabalhista",
+    seoTitle: "Calculadora de rescisão 2026: quanto vou receber",
+    description: "Calcule sua rescisão: saldo de salário, aviso prévio, 13º, férias, multa de 40% do FGTS e descontos. Demissão, pedido e acordo.",
+    keywords: "rescisao demissao demitido acerto verbas rescisorias aviso previo multa fgts 40 justa causa pedido acordo clt receber quanto",
+    steps: [
+      "Escolha o motivo da saída e o tipo de aviso prévio",
+      "Informe o salário, a data de admissão e o último dia trabalhado",
+      "Clique em Calcular e veja cada verba, os descontos e o FGTS",
+    ],
+    faq: [
+      { q: "Quantos dias de aviso prévio eu tenho?", a: "30 dias mais 3 por ano completo de empresa, até 90 dias (Lei 12.506/2011), quando a empresa demite sem justa causa." },
+      { q: "O que recebo se pedir demissão?", a: "Saldo de salário, 13º e férias proporcionais com 1/3 e férias vencidas. Não há multa do FGTS, saque do FGTS nem seguro-desemprego." },
+      { q: "Como funciona o acordo (art. 484-A da CLT)?", a: "A empresa paga metade do aviso prévio indenizado e multa de 20% do FGTS; você saca 80% do FGTS e não tem seguro-desemprego." },
+      { q: "Qual o prazo para pagar a rescisão?", a: "Até 10 dias depois do fim do contrato, qualquer que seja o tipo de aviso." },
+      { q: "O cálculo é exato?", a: "É uma simulação com as regras gerais da CLT. Médias de horas extras, comissões, adicionais e regras da convenção coletiva podem mudar os valores." },
+    ],
+  },
+  {
+    slug: "calculadora-ferias",
+    category: "trabalho",
+    icon: "🏖️",
+    name: "Férias",
+    title: "Calculadora de férias",
+    seoTitle: "Calculadora de férias 2026: valor com 1/3 e venda de dias",
+    description: "Calcule o valor das férias com 1/3, venda de até 10 dias (abono) e os descontos de INSS e IR de 2026.",
+    keywords: "ferias terco abono pecuniario vender dias clt receber quanto",
+    steps: ["Digite o salário bruto", "Informe quantos dias vai tirar e quantos vai vender", "Clique em Calcular"],
+    faq: [
+      { q: "Posso vender minhas férias?", a: "Pode vender até 1/3 (10 dias de um período de 30). Esse abono não tem INSS nem Imposto de Renda." },
+      { q: "Posso dividir as férias?", a: "Sim, em até 3 períodos, se você concordar: um deles com pelo menos 14 dias e os outros com pelo menos 5." },
+      { q: "Quando as férias são pagas?", a: "Até 2 dias antes do início das férias." },
+    ],
+  },
+  {
+    slug: "calculadora-decimo-terceiro",
+    category: "trabalho",
+    icon: "🎁",
+    name: "13º salário",
+    title: "Calculadora de 13º salário",
+    seoTitle: "Calculadora de 13º salário 2026: 1ª e 2ª parcela",
+    description: "Veja o valor da 1ª e da 2ª parcela do 13º salário, com INSS e Imposto de Renda de 2026, inclusive proporcional.",
+    keywords: "decimo terceiro 13 13o salario gratificacao natalina primeira segunda parcela proporcional receber quanto",
+    steps: ["Digite o salário bruto", "Escolha quantos meses trabalhou no ano", "Clique em Calcular"],
+    faq: [
+      { q: "Quando o 13º é pago?", a: "A 1ª parcela até 30 de novembro e a 2ª até 20 de dezembro." },
+      { q: "Por que a 2ª parcela é menor?", a: "Porque o INSS e o Imposto de Renda do 13º inteiro são descontados só na 2ª parcela." },
+      { q: "Como é o 13º proporcional?", a: "Você recebe 1/12 do salário por mês trabalhado no ano. Conta o mês em que trabalhou 15 dias ou mais." },
+    ],
+  },
+  {
+    slug: "calculadora-dias-uteis",
+    category: "trabalho",
+    icon: "📅",
+    name: "Dias úteis",
+    title: "Calculadora de dias úteis",
+    seoTitle: "Calculadora de dias úteis com feriados nacionais",
+    description: "Conte os dias úteis entre duas datas ou descubra a data depois de X dias úteis, descontando fins de semana e feriados.",
+    keywords: "dias uteis prazo contagem feriados data vencimento calendario",
+    steps: ["Escolha entre contar dias úteis ou somar dias úteis", "Informe as datas (ou a quantidade de dias)", "Marque se sábado conta ou se o Carnaval deve ser descontado"],
+    faq: [
+      { q: "Quais feriados são considerados?", a: "Os nacionais: Confraternização Universal, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Independência, Nossa Senhora Aparecida, Finados, Proclamação da República, Consciência Negra e Natal. Carnaval e Corpus Christi são opcionais." },
+      { q: "A data inicial conta?", a: "Ao contar entre datas, as duas entram na conta. Ao somar dias úteis, a contagem começa no dia seguinte, como nos prazos." },
+      { q: "E os feriados da minha cidade?", a: "Feriados estaduais e municipais não são considerados. Desconte-os manualmente se for o caso." },
+    ],
+  },
   // ------------------------------------------------------------------ Dinheiro
+  {
+    slug: "gerador-pix-qr-code",
+    category: "dinheiro",
+    icon: "💠",
+    name: "QR Code Pix",
+    title: "Gerador de QR Code Pix",
+    seoTitle: "Gerador de QR Code Pix grátis (com valor e copia e cola)",
+    description: "Crie um QR Code Pix para receber pagamentos, com ou sem valor, e o código copia e cola. Baixe ou imprima para a sua loja.",
+    keywords: "pix qrcode qr code receber pagamento copia cola chave cobranca loja",
+    steps: [
+      "Escolha o tipo de chave e digite a sua chave Pix",
+      "Informe nome, cidade e, se quiser, o valor",
+      "Baixe, imprima ou copie o código Pix copia e cola",
+    ],
+    faq: [
+      { q: "O dinheiro passa pelo DailyToolsHub?", a: "Não. O QR Code aponta direto para a sua chave Pix; o pagamento vai do banco de quem paga para o seu." },
+      { q: "O QR Code Pix expira?", a: "Não. É um QR Code estático: pode ser impresso e usado quantas vezes quiser." },
+      { q: "Posso deixar sem valor?", a: "Sim. Sem valor, quem paga digita o valor no app do banco, ideal para deixar no balcão." },
+      { q: "Por que o nome aparece sem acento?", a: "O padrão do Pix recomenda nomes sem acentos e com até 25 letras. O banco de quem paga mostra o nome cadastrado na sua conta." },
+    ],
+  },
   {
     slug: "conversor-de-moedas",
     category: "dinheiro",
@@ -372,6 +485,11 @@ export const TOOLS: ToolInfo[] = [
   },
 ];
 
+/** Ferramentas que mudaram de endereço: o endereço antigo redireciona (301) para o novo. */
+export const RENAMED_SLUGS: Record<string, string> = {
+  "marcas-tabela-fipe": "tabela-fipe",
+};
+
 export function getTool(slug: string | undefined) {
   return TOOLS.find((t) => t.slug === slug);
 }
@@ -381,7 +499,7 @@ export const LEGACY_UTILITY_SLUGS: Record<string, string> = {
   cnpj: "consulta-cnpj",
   faker: "gerador-de-pessoas",
   geoip: "consulta-ip",
-  fipe: "marcas-tabela-fipe",
+  fipe: "tabela-fipe",
   qrcode: "gerador-qr-code",
   cep: "consulta-cep",
   holidays: "feriados-nacionais",

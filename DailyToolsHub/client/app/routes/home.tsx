@@ -34,12 +34,17 @@ export default function Home() {
     .split(/\s+/)
     .filter((term) => term && !STOP_WORDS.has(term))
     .map((term) => (term.length > 6 ? term.slice(0, Math.max(6, term.length - 3)) : term));
-  const matches = (t: (typeof TOOLS)[number]) => {
-    // Compara com o começo de cada palavra: "ip" acha "IP", mas não o "ip" dentro de "FIPE"
+  // Quantos termos da busca aparecem na ferramenta. Compara com o começo de cada palavra:
+  // "ip" acha "IP", mas não o "ip" dentro de "FIPE"
+  const score = (t: (typeof TOOLS)[number]) => {
     const words = normalize(`${t.name} ${t.title} ${t.description} ${t.keywords}`).split(/[^a-z0-9]+/);
-    return terms.every((term) => words.some((word) => word.startsWith(term)));
+    return terms.filter((term) => words.some((word) => word.startsWith(term))).length;
   };
-  const filtered = TOOLS.filter(matches);
+  const scored = TOOLS.map((tool) => ({ tool, score: score(tool) }));
+  // Mostra as que têm todos os termos; se nenhuma tiver (perguntas como "quanto vou receber de férias"),
+  // mostra as que têm mais termos em comum
+  const best = Math.max(0, ...scored.map((s) => s.score));
+  const filtered = terms.length === 0 ? TOOLS : best === 0 ? [] : scored.filter((s) => s.score === best).map((s) => s.tool);
 
   return (
     <main className="container mx-auto px-4 py-10 max-w-6xl">
