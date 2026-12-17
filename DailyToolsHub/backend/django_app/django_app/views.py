@@ -5,6 +5,7 @@ import sys
 from io import BytesIO
 
 import qrcode
+from qrcode.image.svg import SvgPathFillImage
 import requests
 from django.conf import settings
 from django.core.cache import cache
@@ -20,6 +21,7 @@ FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest"
 TIMEOUT = (4, 15)
 HOUR = 60 * 60
 DAY = 24 * HOUR
+QR_PNG_SIZE = 1200
 
 # Sessão com novas tentativas automáticas: a API às vezes recusa a conexão de forma intermitente
 http = requests.Session()
@@ -220,13 +222,18 @@ def gerar_qr_code(request):
         return error("Texto não fornecido.")
     if len(text) > 2000:
         return error("Texto muito longo para um QR Code (máx. 2000 caracteres).")
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=4)
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=4)
     qr.add_data(text)
     qr.make(fit=True)
+    # PNG com ~1200 px de lado: nítido para baixar e imprimir em tamanho grande
+    qr.box_size = max(10, QR_PNG_SIZE // (qr.modules_count + 2 * qr.border))
     buffer = BytesIO()
     qr.make_image(fill_color="black", back_color="white").save(buffer, "PNG")
+    # SVG (vetor, com fundo branco): fica nítido em qualquer tamanho, ideal para gráficas
+    svg = qr.make_image(image_factory=SvgPathFillImage).to_string(encoding="unicode")
     return JsonResponse({
         "url": "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode(),
+        "svg": svg,
         "text": text,
     })
 

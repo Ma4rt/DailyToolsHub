@@ -314,11 +314,17 @@ export const TOOLS: ToolInfo[] = [
     name: "Gerador de QR Code",
     title: "Gerador de QR Code grátis",
     seoTitle: "Gerador de QR Code grátis para links e textos",
-    description: "Crie QR Codes para links, textos e telefones em segundos, grátis e sem marca d'água.",
-    keywords: "qrcode qr link codigo",
-    steps: ["Digite o link ou texto", "Clique em Gerar QR Code", "Clique com o botão direito na imagem para salvar"],
+    description: "Crie QR Codes para links, textos e telefones em segundos e baixe em PNG ou SVG ou imprima. Grátis e sem marca d'água.",
+    keywords: "qrcode qr link codigo baixar imprimir png svg cardapio",
+    steps: [
+      "Digite o link ou texto",
+      "Clique em Gerar QR Code",
+      "Baixe em PNG ou SVG, ou imprima no tamanho que quiser, com um texto abaixo",
+    ],
     faq: [
       { q: "O QR Code expira?", a: "Não. O conteúdo fica gravado na própria imagem, sem depender do site." },
+      { q: "Qual formato baixar: PNG ou SVG?", a: "PNG é a imagem comum, boa para WhatsApp, redes sociais e documentos. SVG é vetor: fica nítido em qualquer tamanho e é o formato que gráficas preferem para banners, adesivos e cardápios." },
+      { q: "Posso imprimir para colar na parede ou na mesa?", a: "Sim. Escolha o tamanho (5, 10 ou 15 cm), escreva um texto opcional como \"Escaneie para ver o cardápio\" e clique em Imprimir. Para ler de longe, prefira o tamanho grande." },
     ],
   },
   {
