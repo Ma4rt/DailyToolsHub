@@ -251,6 +251,79 @@ def video_to_audio(video_file):
 
 
 # ---------------------------------------------------------------------------
+# Compressão de PDF (recomprime as imagens internas)
+# ---------------------------------------------------------------------------
+
+# nível -> (maior lado da imagem em pixels, qualidade JPEG)
+COMPRESSION_LEVELS = {
+    "leve": (2200, 80),
+    "recomendada": (1600, 65),
+    "forte": (1100, 45),
+}
+MIN_IMAGE_PIXELS = 200 * 200  # imagens pequenas (ícones, logos) não valem a pena
+
+
+def _recompress_image(stream, max_side, quality):
+    import pikepdf
+    from pikepdf import Name, PdfImage
+
+    if stream.get("/ImageMask", False) or int(stream.get("/BitsPerComponent", 8)) != 8:
+        return  # máscaras e imagens de 1 bit (texto escaneado P&B) já são compactas
+    width, height = int(stream.get("/Width", 0)), int(stream.get("/Height", 0))
+    if width * height < MIN_IMAGE_PIXELS:
+        return
+    try:
+        img = PdfImage(stream).as_pil_image()
+    except Exception:
+        return  # formato de imagem não suportado: deixa como está
+    if img.mode not in ("RGB", "L"):
+        img = img.convert("RGB")
+    scale = min(1.0, max_side / max(width, height))
+    if scale < 1:
+        img = img.resize((max(1, round(width * scale)), max(1, round(height * scale))), Image.LANCZOS)
+    buffer = BytesIO()
+    img.save(buffer, "JPEG", quality=quality, optimize=True)
+    data = buffer.getvalue()
+    if len(data) >= len(stream.read_raw_bytes()):
+        return  # não ficou menor: mantém a original
+    stream.write(data, filter=Name.DCTDecode)
+    stream.Width, stream.Height = img.size
+    stream.ColorSpace = Name.DeviceRGB if img.mode == "RGB" else Name.DeviceGray
+    stream.BitsPerComponent = 8
+    for key in ("/DecodeParms", "/Decode"):
+        if key in stream:
+            del stream[key]
+
+
+def compress_pdf(pdf_file, level):
+    import pikepdf
+
+    max_side, quality = COMPRESSION_LEVELS.get(level, COMPRESSION_LEVELS["recomendada"])
+    original = pdf_file.read()
+    try:
+        pdf = pikepdf.open(BytesIO(original))
+    except pikepdf.PasswordError:
+        raise UserError("O PDF está protegido por senha. Remova a senha antes de comprimir.")
+    except pikepdf.PdfError:
+        raise UserError("Não foi possível ler o PDF. Ele pode estar corrompido.")
+
+    with pdf:
+        # Máscaras de transparência (SMask) são tratadas junto com a imagem principal
+        smasks = {obj.get("/SMask").objgen for obj in pdf.objects
+                  if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") == "/Image" and "/SMask" in obj}
+        for obj in pdf.objects:
+            if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") == "/Image" and obj.objgen not in smasks:
+                _recompress_image(obj, max_side, quality)
+        output = BytesIO()
+        pdf.remove_unreferenced_resources()
+        pdf.save(output, compress_streams=True, recompress_flate=True,
+                 object_stream_mode=pikepdf.ObjectStreamMode.generate)
+    compressed = output.getvalue()
+    # Se não ganhou nada, devolve o original intacto
+    return (compressed if len(compressed) < len(original) else original), len(original)
+
+
+# ---------------------------------------------------------------------------
 # Download de vídeos (yt-dlp)
 # ---------------------------------------------------------------------------
 
@@ -398,5 +471,15 @@ def register_routes(app):
         file = get_upload((".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v", ".3gp"), "um vídeo (MP4, AVI, MOV, MKV, WEBM)")
         return send_file(video_to_audio(file), as_attachment=True,
                          download_name=output_name(file.filename, ".mp3"), mimetype="audio/mpeg")
+
+    @app.post("/convert/compress-pdf")
+    def convert_compress_pdf():
+        file = get_upload((".pdf",), "um PDF")
+        data, original_size = compress_pdf(file, request.form.get("level", "recomendada"))
+        response = send_file(BytesIO(data), as_attachment=True,
+                             download_name=output_name(file.filename, "_comprimido.pdf"), mimetype="application/pdf")
+        response.headers["X-Original-Size"] = str(original_size)
+        response.headers["X-Compressed-Size"] = str(len(data))
+        return response
 
     app.add_url_rule("/download/video", "download_video", download_video, methods=["POST"])

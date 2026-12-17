@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { DocumentConverter } from "./document-converter";
 import { VideoToAudio } from "./video-to-audio";
+import { CompressPdf, MergePdf, SplitPdf } from "./pdf-tools";
 import { VideoDownload } from "./video-download";
 import {
   BarcodeGenerator,
@@ -19,6 +20,9 @@ import {
 
 /** Liga cada slug do catálogo (registry.ts) ao componente que implementa a ferramenta. */
 export const TOOL_COMPONENTS: Record<string, ComponentType> = {
+  "juntar-pdf": MergePdf,
+  "dividir-pdf": SplitPdf,
+  "comprimir-pdf": CompressPdf,
   "pdf-para-word": () => <DocumentConverter only="pdf-to-docx" />,
   "word-para-pdf": () => <DocumentConverter only="docx-to-pdf" />,
   "txt-para-pdf": () => <DocumentConverter only="txt-to-pdf" />,

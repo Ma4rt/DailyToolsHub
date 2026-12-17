@@ -18,7 +18,7 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 CORS(
     app,
     origins=env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"),
-    expose_headers=["Content-Disposition", "Content-Length"],
+    expose_headers=["Content-Disposition", "Content-Length", "X-Original-Size", "X-Compressed-Size"],
 )
 register_routes(app)
 

@@ -6,6 +6,7 @@ gunicorn
 python-dotenv
 requests
 PyPDF2
+pikepdf
 python-docx
 reportlab
 Pillow

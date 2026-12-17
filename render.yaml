@@ -13,7 +13,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.10
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
+        value: https://dailytoolshub-web.onrender.com,http://localhost:5173,http://127.0.0.1:5173
 
   - type: web
     name: dailytoolshub-django
@@ -33,4 +33,21 @@ services:
       - key: DJANGO_ALLOWED_HOSTS
         sync: false
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
+        value: https://dailytoolshub-web.onrender.com,http://localhost:5173,http://127.0.0.1:5173
+
+  # Site (React Router com renderização no servidor, bom para o Google)
+  - type: web
+    name: dailytoolshub-web
+    runtime: node
+    plan: free
+    rootDir: DailyToolsHub/client
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # As variáveis VITE_ são embutidas no site durante o build
+      - key: VITE_API_FLASK_URL
+        value: https://dailytoolshub-flask.onrender.com
+      - key: VITE_API_DJANGO_URL
+        value: https://dailytoolshub-django.onrender.com

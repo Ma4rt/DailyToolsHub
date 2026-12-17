@@ -37,6 +37,66 @@ export type ToolInfo = {
 export const TOOLS: ToolInfo[] = [
   // ------------------------------------------------------------------ Documentos
   {
+    slug: "juntar-pdf",
+    category: "documentos",
+    icon: "🔗",
+    name: "Juntar PDF",
+    title: "Juntar PDF: unir vários PDFs em um só",
+    seoTitle: "Juntar PDF grátis: unir arquivos PDF online",
+    description: "Una vários arquivos PDF em um só, na ordem que quiser. Grátis, sem cadastro e sem enviar seus arquivos.",
+    keywords: "unir mesclar combinar juntar pdf varios arquivos",
+    steps: [
+      "Escolha os PDFs (ou arraste para a área indicada)",
+      "Use as setas para colocar os arquivos na ordem desejada",
+      "Clique em Juntar: o PDF unido é baixado na hora",
+    ],
+    faq: [
+      { q: "Meus arquivos são enviados para algum servidor?", a: "Não. A junção acontece no seu próprio navegador; os PDFs não saem do seu computador." },
+      { q: "Tem limite de arquivos ou de tamanho?", a: "Não impomos limite. Arquivos muito grandes dependem da memória do seu computador ou celular." },
+      { q: "Funciona com PDF protegido por senha?", a: "Não. Remova a senha antes de juntar." },
+    ],
+  },
+  {
+    slug: "dividir-pdf",
+    category: "documentos",
+    icon: "✂️",
+    name: "Dividir PDF",
+    title: "Dividir PDF: separar e extrair páginas",
+    seoTitle: "Dividir PDF grátis: separar páginas de um PDF online",
+    description: "Extraia páginas específicas de um PDF ou separe cada página em um arquivo. Grátis e sem enviar seus arquivos.",
+    keywords: "separar extrair paginas cortar dividir pdf remover pagina",
+    steps: [
+      "Escolha o PDF",
+      "Escolha entre extrair algumas páginas ou separar uma página por arquivo",
+      "Para extrair, digite as páginas (ex.: 1-3, 5, 8-) e clique em Dividir",
+    ],
+    faq: [
+      { q: "Como tiro uma página do PDF?", a: "Use \"Extrair páginas\" e digite todas as páginas menos a que quer remover. Ex.: para tirar a página 3 de um PDF de 10 páginas, digite 1-2, 4-10." },
+      { q: "Dá para mudar a ordem das páginas?", a: "Sim: a ordem digitada é respeitada. \"3, 1, 2\" gera um PDF com a página 3 primeiro." },
+      { q: "Meus arquivos são enviados para algum servidor?", a: "Não. Tudo acontece no seu navegador." },
+    ],
+  },
+  {
+    slug: "comprimir-pdf",
+    category: "documentos",
+    icon: "🗜️",
+    name: "Comprimir PDF",
+    title: "Comprimir PDF: diminuir o tamanho do arquivo",
+    seoTitle: "Comprimir PDF grátis: reduzir tamanho de PDF online",
+    description: "Diminua o tamanho de PDFs com fotos ou páginas escaneadas para enviar por e-mail ou WhatsApp. Grátis e sem cadastro.",
+    keywords: "reduzir diminuir tamanho compactar comprimir pdf pesado email",
+    steps: [
+      "Escolha o PDF",
+      "Escolha o nível de compressão (Recomendada serve para a maioria dos casos)",
+      "Clique em Comprimir: o PDF menor é baixado automaticamente",
+    ],
+    faq: [
+      { q: "Quanto o PDF diminui?", a: "Depende do conteúdo. PDFs com fotos e páginas escaneadas costumam ficar de 50% a 90% menores. PDFs só com texto já são pequenos e quase não mudam." },
+      { q: "O texto perde qualidade?", a: "Não: a compressão age sobre as imagens. Textos e desenhos vetoriais continuam idênticos." },
+      { q: "Meu arquivo fica salvo?", a: "Não. O PDF é enviado ao servidor só para a compressão e apagado logo em seguida." },
+    ],
+  },
+  {
     slug: "pdf-para-word",
     category: "documentos",
     icon: "📝",

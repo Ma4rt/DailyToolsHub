@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL as string | undefined;
+export const CONTACT_EMAIL: string | undefined =
+  (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) || "dailytoolshubcontato@gmail.com";
 export const CONTACT_FALLBACK_URL = "https://github.com/Ma4rt/DailyToolsHub/issues";
 export const LEGAL_UPDATED_AT = "17 de dezembro de 2026";
 
