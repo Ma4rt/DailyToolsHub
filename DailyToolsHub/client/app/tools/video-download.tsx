@@ -1,13 +1,6 @@
 import React, { useState } from "react";
 import { FLASK_API_URL as API_URL, filenameFromDisposition, saveBlob } from "../lib/api";
 
-export function meta() {
-  return [
-    { title: "Baixar vídeos e áudios | DailyToolsHub" },
-    { name: "description", content: "Baixe vídeos ou extraia o áudio em MP3 a partir de um link." },
-  ];
-}
-
 const QUALITIES = [
   { label: "Alta", value: "alta", icon: "⭐", resolution: "até 1080p Full HD" },
   { label: "Média", value: "media", icon: "📺", resolution: "até 720p HD" },
@@ -19,7 +12,7 @@ const FORMATS = [
   { label: "Áudio (MP3)", value: "audio", icon: "🎵" },
 ];
 
-export default function VideoDownload() {
+export function VideoDownload() {
   const [url, setUrl] = useState("");
   const [quality, setQuality] = useState("alta");
   const [format, setFormat] = useState("video");
@@ -89,20 +82,7 @@ export default function VideoDownload() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-              <span role="img" aria-label="download" className="text-4xl animate-bounce">📥</span>
-              Download de Vídeos
-            </h1>
-            <p className="text-lg text-gray-600">
-              Cole o link de um vídeo (YouTube, Instagram, TikTok, X, Vimeo e outros) e baixe o vídeo ou só o áudio
-            </p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-lg p-8">
+    <div>
             <form onSubmit={handleDownload} className="space-y-6">
               {/* Campo URL */}
               <div>
@@ -130,13 +110,13 @@ export default function VideoDownload() {
                   Formato do Download
                 </label>
                 <div className="flex justify-center">
-                  <div className="grid grid-cols-2 gap-10 mb-4">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-10 mb-4 w-full sm:w-auto">
                     {FORMATS.map((f) => (
                       <button
                         key={f.value}
                         type="button"
                         onClick={() => setFormat(f.value)}
-                        className={`p-2 w-[170px] rounded-lg border-2 transition-all duration-200 focus:outline-none flex items-center gap-2 justify-center text-base font-medium
+                        className={`p-2 w-full sm:w-[170px] rounded-lg border-2 transition-all duration-200 focus:outline-none flex items-center gap-2 justify-center text-base font-medium
                           ${format === f.value
                             ? "border-red-500 bg-red-50 text-red-700 scale-105 shadow-lg"
                             : "border-gray-200 bg-gray-50 text-gray-700 hover:border-red-300 hover:bg-red-25"}
@@ -239,20 +219,6 @@ export default function VideoDownload() {
               )}
             </form>
 
-            {/* Instruções */}
-            <div className="mt-8 p-4 bg-blue-50 rounded-lg">
-              <h3 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
-                <span>📋</span>
-                Como usar
-              </h3>
-              <ol className="text-sm text-blue-700 space-y-1 list-decimal list-inside">
-                <li>Cole o link do vídeo no campo acima</li>
-                <li>Selecione o formato desejado</li>
-                <li>Clique em "Baixar Vídeo"</li>
-                <li>O arquivo será salvo automaticamente</li>
-              </ol>
-            </div>
-
             {/* Aviso Legal */}
             <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
               <div className="flex items-start gap-2 text-yellow-800">
@@ -263,9 +229,6 @@ export default function VideoDownload() {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
-} 
+}

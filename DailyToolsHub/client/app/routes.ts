@@ -2,8 +2,17 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [
   index("routes/home.tsx"),
-  route("/converter", "routes/converter.tsx"),
-  route("/video-converter", "routes/video-converter.tsx"),
-  route("/video-download", "routes/video-download.tsx"),
-  route("/utilities", "routes/utilities.tsx"),
+  route("/privacidade", "routes/privacidade.tsx"),
+  route("/termos", "routes/termos.tsx"),
+  route("/sitemap.xml", "routes/sitemap.ts"),
+  route("/robots.txt", "routes/robots.ts"),
+
+  // Endereços antigos: redirecionam (301) para as páginas novas
+  route("/converter", "routes/legacy-redirect.tsx", { id: "legacy-converter" }),
+  route("/video-converter", "routes/legacy-redirect.tsx", { id: "legacy-video-converter" }),
+  route("/video-download", "routes/legacy-redirect.tsx", { id: "legacy-video-download" }),
+  route("/utilities", "routes/legacy-redirect.tsx", { id: "legacy-utilities" }),
+
+  // Uma página por ferramenta: /consulta-cnpj, /pdf-para-word, ... (ver tools/registry.ts)
+  route("/:slug", "routes/tool.tsx"),
 ] satisfies RouteConfig;

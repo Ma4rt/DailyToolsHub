@@ -1,0 +1,40 @@
+import type { ComponentType } from "react";
+import { DocumentConverter } from "./document-converter";
+import { VideoToAudio } from "./video-to-audio";
+import { VideoDownload } from "./video-download";
+import {
+  BarcodeGenerator,
+  CepConsult,
+  CnpjConsult,
+  CnpjValidator,
+  CpfValidator,
+  CurrencyConverter,
+  FakerGenerator,
+  FipeBrands,
+  GeoIpConsult,
+  HolidaysConsult,
+  NumberToText,
+  QrCodeGenerator,
+} from "./utility-tools";
+
+/** Liga cada slug do catálogo (registry.ts) ao componente que implementa a ferramenta. */
+export const TOOL_COMPONENTS: Record<string, ComponentType> = {
+  "pdf-para-word": () => <DocumentConverter only="pdf-to-docx" />,
+  "word-para-pdf": () => <DocumentConverter only="docx-to-pdf" />,
+  "txt-para-pdf": () => <DocumentConverter only="txt-to-pdf" />,
+  "imagens-para-pdf": () => <DocumentConverter only="images-to-pdf" />,
+  "extrair-audio-de-video": VideoToAudio,
+  "baixar-video": VideoDownload,
+  "consulta-cnpj": CnpjConsult,
+  "consulta-cep": CepConsult,
+  "consulta-ip": GeoIpConsult,
+  "marcas-tabela-fipe": FipeBrands,
+  "feriados-nacionais": HolidaysConsult,
+  "validar-cpf": CpfValidator,
+  "validar-cnpj": CnpjValidator,
+  "gerador-de-pessoas": FakerGenerator,
+  "gerador-qr-code": QrCodeGenerator,
+  "gerador-codigo-de-barras": BarcodeGenerator,
+  "conversor-de-moedas": CurrencyConverter,
+  "numero-por-extenso": NumberToText,
+};

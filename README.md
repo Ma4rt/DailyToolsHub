@@ -77,6 +77,26 @@ VITE_API_DJANGO_URL=http://localhost:8000
 VITE_API_FLASK_URL=http://localhost:5000
 ```
 
+## Páginas e SEO
+
+Cada ferramenta tem uma página própria (ex.: `/consulta-cnpj`, `/pdf-para-word`) com título, descrição,
+passo a passo, perguntas frequentes (com dados estruturados FAQPage para o Google) e ferramentas relacionadas.
+O `sitemap.xml` e o `robots.txt` são gerados automaticamente. Endereços antigos (`/converter`, `/utilities?tool=...`)
+redirecionam (301) para os novos.
+
+### Como adicionar uma ferramenta nova
+
+1. Crie o componente da ferramenta em `client/app/tools/` (só o formulário/resultado, sem moldura de página).
+2. Cadastre os textos em `client/app/tools/registry.ts` (slug, categoria, título, descrição, passos, FAQ).
+3. Ligue o slug ao componente em `client/app/tools/components.tsx`.
+
+Pronto: a página, o card na página inicial, a busca, o menu de categorias e o sitemap são atualizados sozinhos.
+
+### Contato nas páginas legais
+
+Defina `VITE_CONTACT_EMAIL` no `.env` do `client` para mostrar um e-mail de contato em Privacidade e Termos
+(sem ele, é exibido o link de issues do GitHub).
+
 ## Funcionalidades
 
 - Conversão de documentos (PDF, DOCX, TXT, imagens)

@@ -2,13 +2,6 @@
 import axios from "axios";
 import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, saveBlob } from "../lib/api";
 
-export function meta() {
-  return [
-    { title: "Conversor de documentos | DailyToolsHub" },
-    { name: "description", content: "Converta PDF em Word, Word em PDF, TXT em PDF e junte imagens em um PDF." },
-  ];
-}
-
 const CONVERSIONS = [
   { label: "PDF → DOCX", value: "pdf-to-docx", icon: "📄➡️📝", accept: ".pdf,application/pdf", out: "docx" },
   { label: "DOCX → PDF", value: "docx-to-pdf", icon: "📝➡️📄", accept: ".docx", out: "pdf" },
@@ -16,8 +9,8 @@ const CONVERSIONS = [
   { label: "Imagens → PDF", value: "images-to-pdf", icon: "🖼️➡️📄", accept: "image/*", out: "pdf" },
 ];
 
-export default function Converter() {
-  const [selected, setSelected] = useState(CONVERSIONS[0].value);
+export function DocumentConverter({ only }: { only?: string }) {
+  const [selected, setSelected] = useState(only ?? CONVERSIONS[0].value);
   const [files, setFiles] = useState<FileList | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -74,22 +67,10 @@ export default function Converter() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-              <span role="img" aria-label="converter" className="text-4xl">🔄</span>
-              Conversor de Documentos
-            </h1>
-            <p className="text-lg text-gray-600">
-              Converta PDF, DOCX, TXT e imagens em outros formatos facilmente
-            </p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-lg p-8">
+    <div>
             <form onSubmit={handleConversion} className="space-y-6">
               {/* Seleção de Conversão */}
+              {!only && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-3">
                   Tipo de Conversão
@@ -113,6 +94,7 @@ export default function Converter() {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Upload de Arquivo */}
               <div>
@@ -178,23 +160,6 @@ export default function Converter() {
                 </div>
               )}
             </form>
-
-            {/* Instruções */}
-            <div className="mt-8 p-4 bg-blue-50 rounded-lg">
-              <h3 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
-                <span>📋</span>
-                Como usar
-              </h3>
-              <ol className="text-sm text-blue-700 space-y-1 list-decimal list-inside">
-                <li>Escolha o tipo de conversão desejado</li>
-                <li>Selecione o(s) arquivo(s) para converter</li>
-                <li>Clique em "Converter"</li>
-                <li>Baixe o arquivo convertido</li>
-              </ol>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
-} 
+}

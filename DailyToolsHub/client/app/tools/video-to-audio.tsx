@@ -2,14 +2,7 @@ import React, { useState } from "react";
 import axios from "axios";
 import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage } from "../lib/api";
 
-export function meta() {
-  return [
-    { title: "Extrair áudio de vídeo | DailyToolsHub" },
-    { name: "description", content: "Extraia o áudio de um vídeo e baixe em MP3." },
-  ];
-}
-
-export default function VideoConverter() {
+export function VideoToAudio() {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -74,20 +67,7 @@ export default function VideoConverter() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-              <span role="img" aria-label="video" className="text-4xl">🎬</span>
-              Conversor de Vídeo para Áudio
-            </h1>
-            <p className="text-lg text-gray-600">
-              Extraia o áudio de seus vídeos favoritos com facilidade
-            </p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-lg p-8">
+    <div>
             <form onSubmit={handleConversion} className="space-y-6">
               {/* Área de Upload */}
               <div className="border-2 border-dashed border-purple-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors">
@@ -198,9 +178,6 @@ export default function VideoConverter() {
                 <li>• Arquivos grandes podem demorar mais para processar</li>
               </ul>
             </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
-} 
+}

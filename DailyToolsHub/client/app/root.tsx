@@ -3,7 +3,6 @@ import {
   Link,
   Links,
   Meta,
-  NavLink,
   Outlet,
   Scripts,
   ScrollRestoration,
@@ -11,6 +10,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { CATEGORIES } from "./tools/registry";
 
 export const meta: Route.MetaFunction = () => [{ title: "DailyToolsHub" }];
 
@@ -39,8 +39,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body className="min-h-screen flex flex-col">
         <Header />
         <div className="flex-1">{children}</div>
-        <footer className="text-center text-xs text-gray-500 py-4 bg-white border-t">
-          DailyToolsHub · ferramentas gratuitas e de código aberto
+        <footer className="text-center text-sm text-gray-500 py-6 bg-white border-t space-x-4">
+          <span>© {new Date().getFullYear()} DailyToolsHub · ferramentas gratuitas</span>
+          <Link to="/privacidade" className="hover:underline">Privacidade</Link>
+          <Link to="/termos" className="hover:underline">Termos de uso</Link>
         </footer>
         <ScrollRestoration />
         <Scripts />
@@ -49,33 +51,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
-const NAV = [
-  { to: "/converter", label: "Documentos", icon: "📄" },
-  { to: "/video-converter", label: "Vídeo → Áudio", icon: "🎬" },
-  { to: "/video-download", label: "Baixar vídeos", icon: "📥" },
-  { to: "/utilities", label: "Utilidades", icon: "🔧" },
-];
 
 function Header() {
   return (
-    <header className="bg-white border-b shadow-sm sticky top-0 z-10">
+    <header className="bg-white border-b shadow-sm sm:sticky top-0 z-10">
       <nav className="container mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
         <Link to="/" className="font-bold text-lg text-gray-800 flex items-center gap-2">
           <span aria-hidden>🛠️</span> DailyToolsHub
         </Link>
-        <div className="flex flex-wrap gap-1 text-sm">
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `px-3 py-1.5 rounded-full transition-colors ${
-                  isActive ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100"
-                }`
-              }
+        <div className="flex gap-1 text-sm overflow-x-auto whitespace-nowrap w-full sm:w-auto pb-1 sm:pb-0">
+          {CATEGORIES.map((c) => (
+            <Link
+              key={c.key}
+              to={`/#${c.key}`}
+              className="px-3 py-1.5 rounded-full text-gray-700 hover:bg-gray-100 transition-colors"
             >
-              <span aria-hidden>{item.icon}</span> {item.label}
-            </NavLink>
+              <span aria-hidden>{c.icon}</span> {c.label}
+            </Link>
           ))}
         </div>
       </nav>

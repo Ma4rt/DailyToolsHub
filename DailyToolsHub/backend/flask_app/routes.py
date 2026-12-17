@@ -282,11 +282,17 @@ def friendly_ytdlp_error(stderr: str) -> str:
         return "Este link não é suportado. Verifique se é um link de vídeo válido."
     if "video unavailable" in lower or "private video" in lower:
         return "Vídeo indisponível ou privado."
-    if "sign in" in lower:
-        return "O site exige login para este vídeo (restrição de idade ou de acesso)."
+    if "not a bot" in lower or "player response" in lower or "http error 429" in lower:
+        return "Este site bloqueou temporariamente os downloads pelo nosso servidor. Tente novamente mais tarde."
+    if "sign in" in lower or "logged-in" in lower or "login" in lower or "cookies" in lower:
+        return "Este site exige login para liberar o vídeo, então não conseguimos baixá-lo."
+    if "404" in lower or "not found" in lower:
+        return "Não encontramos um vídeo nesse link. Confira se o endereço está correto."
     if "ffmpeg" in lower or "ffprobe" in lower:
         return "O servidor não tem o ffmpeg instalado, necessário para este formato."
-    return "Não foi possível baixar o vídeo. " + re.sub(r"^.*?ERROR:\s*", "", last)[:200]
+    # Detalhe técnico vai para o log, não para o usuário
+    print(f"[yt-dlp] {last}", file=sys.stderr)
+    return "Não foi possível baixar este vídeo. Confira o link ou tente outra qualidade."
 
 
 def download_video():

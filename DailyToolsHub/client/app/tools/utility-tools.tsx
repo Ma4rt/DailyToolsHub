@@ -1,33 +1,10 @@
 import React, { useState } from "react";
-import { useSearchParams } from "react-router";
 import axios from "axios";
 import { DJANGO_API_URL as API_URL, getErrorMessage } from "../lib/api";
 import { ResultTable } from "../components/ResultTable";
 
-export function meta() {
-  return [
-    { title: "Utilidades | DailyToolsHub" },
-    { name: "description", content: "Consulta de CNPJ, CEP, IP, FIPE, feriados, validação de CPF/CNPJ, QR Code, câmbio e mais." },
-  ];
-}
-
-const UTILITIES = [
-  { key: "cnpj", label: "Consulta CNPJ", icon: "🏢" },
-  { key: "faker", label: "Pessoa Fake", icon: "🕵️" },
-  { key: "geoip", label: "Consulta IP", icon: "🌎" },
-  { key: "fipe", label: "Marcas FIPE", icon: "🚗" },
-  { key: "qrcode", label: "QR Code", icon: "🔳" },
-  { key: "cep", label: "Consulta CEP", icon: "🏠" },
-  { key: "holidays", label: "Feriados", icon: "🎉" },
-  { key: "cpf", label: "Validação CPF", icon: "🧾" },
-  { key: "cnpjval", label: "Validação CNPJ", icon: "📄" },
-  { key: "currency", label: "Conversão Moeda", icon: "💱" },
-  { key: "number", label: "Número por Extenso", icon: "🔢" },
-  { key: "barcode", label: "Código de Barras", icon: "🏷️" },
-];
-
 // Componente para Consulta CNPJ
-function CnpjConsult() {
+export function CnpjConsult() {
   const [cnpj, setCnpj] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -58,14 +35,6 @@ function CnpjConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🏢</span>
-          Consulta CNPJ
-        </h2>
-        <p className="text-gray-600">Digite o CNPJ para obter informações da empresa</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cnpj" className="block text-sm font-medium text-gray-700 mb-2">
@@ -123,7 +92,7 @@ function CnpjConsult() {
 }
 
 // Componente para Geração de Pessoa Fake
-function FakerGenerator() {
+export function FakerGenerator() {
   const [fields, setFields] = useState("name,cpf");
   const [locale, setLocale] = useState("pt_BR");
   const [loading, setLoading] = useState(false);
@@ -155,14 +124,6 @@ function FakerGenerator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🕵️</span>
-          Gerador de Pessoa Fake
-        </h2>
-        <p className="text-gray-600">Gere dados fictícios para testes</p>
-      </div>
-
       {/* Presets rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Presets Rápidos</label>
@@ -267,7 +228,7 @@ function FakerGenerator() {
 }
 
 // Componente para Consulta IP
-function GeoIpConsult() {
+export function GeoIpConsult() {
   const [ip, setIp] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -316,14 +277,6 @@ function GeoIpConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🌎</span>
-          Consulta de IP
-        </h2>
-        <p className="text-gray-600">Obtenha informações geográficas de um endereço IP</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="ip" className="block text-sm font-medium text-gray-700 mb-2">
@@ -391,7 +344,7 @@ function GeoIpConsult() {
 }
 
 // Componente para FIPE Marcas
-function FipeBrands() {
+export function FipeBrands() {
   const [brandId, setBrandId] = useState("1");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -422,14 +375,6 @@ function FipeBrands() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🚗</span>
-          Tabela FIPE - Marcas
-        </h2>
-        <p className="text-gray-600">Veja as marcas de veículos cadastradas na tabela FIPE</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="brandId" className="block text-sm font-medium text-gray-700 mb-2">
@@ -499,7 +444,7 @@ function FipeBrands() {
 }
 
 // Componente para QR Code
-function QrCodeGenerator() {
+export function QrCodeGenerator() {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -534,14 +479,6 @@ function QrCodeGenerator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🔳</span>
-          Gerador de QR Code
-        </h2>
-        <p className="text-gray-600">Crie QR Codes para qualquer texto ou URL</p>
-      </div>
-
       {/* Textos rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Textos Rápidos</label>
@@ -643,7 +580,7 @@ function QrCodeGenerator() {
 }
 
 // Componente para Consulta CEP
-function CepConsult() {
+export function CepConsult() {
   const [cep, setCep] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -674,14 +611,6 @@ function CepConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🏠</span>
-          Consulta CEP
-        </h2>
-        <p className="text-gray-600">Digite o CEP para obter informações do endereço</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cep" className="block text-sm font-medium text-gray-700 mb-2">
@@ -739,7 +668,7 @@ function CepConsult() {
 }
 
 // Componente para Feriados
-function HolidaysConsult() {
+export function HolidaysConsult() {
   const [year, setYear] = useState(new Date().getFullYear().toString());
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -770,14 +699,6 @@ function HolidaysConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🎉</span>
-          Feriados Nacionais
-        </h2>
-        <p className="text-gray-600">Consulte os feriados de qualquer ano</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="year" className="block text-sm font-medium text-gray-700 mb-2">
@@ -849,7 +770,7 @@ function HolidaysConsult() {
 }
 
 // Componente para Validação CPF
-function CpfValidator() {
+export function CpfValidator() {
   const [cpf, setCpf] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -880,14 +801,6 @@ function CpfValidator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🧾</span>
-          Validação de CPF
-        </h2>
-        <p className="text-gray-600">Verifique se um CPF é válido</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cpf" className="block text-sm font-medium text-gray-700 mb-2">
@@ -945,7 +858,7 @@ function CpfValidator() {
 }
 
 // Componente para Validação CNPJ
-function CnpjValidator() {
+export function CnpjValidator() {
   const [cnpj, setCnpj] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -976,14 +889,6 @@ function CnpjValidator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">📄</span>
-          Validação de CNPJ
-        </h2>
-        <p className="text-gray-600">Verifique se um CNPJ é válido</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cnpj" className="block text-sm font-medium text-gray-700 mb-2">
@@ -1041,7 +946,7 @@ function CnpjValidator() {
 }
 
 // Componente para Conversão de Moeda
-function CurrencyConverter() {
+export function CurrencyConverter() {
   const [fromCurrency, setFromCurrency] = useState("BRL");
   const [toCurrency, setToCurrency] = useState("USD");
   const [amount, setAmount] = useState("");
@@ -1096,14 +1001,6 @@ function CurrencyConverter() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">💱</span>
-          Conversão de Moeda
-        </h2>
-        <p className="text-gray-600">Converta valores entre diferentes moedas</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <div>
@@ -1209,7 +1106,7 @@ function CurrencyConverter() {
 }
 
 // Componente para Número por Extenso
-function NumberToText() {
+export function NumberToText() {
   const [number, setNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -1244,14 +1141,6 @@ function NumberToText() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🔢</span>
-          Número por Extenso
-        </h2>
-        <p className="text-gray-600">Converta números em texto por extenso</p>
-      </div>
-
       {/* Números rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Números Rápidos</label>
@@ -1344,7 +1233,7 @@ function NumberToText() {
 }
 
 // Componente para Código de Barras
-function BarcodeGenerator() {
+export function BarcodeGenerator() {
   const [text, setText] = useState("");
   const [format, setFormat] = useState("code128");
   const hints: Record<string, string> = {
@@ -1404,14 +1293,6 @@ function BarcodeGenerator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🏷️</span>
-          Gerador de Código de Barras
-        </h2>
-        <p className="text-gray-600">Gere códigos de barras em diferentes formatos</p>
-      </div>
-
       {/* Textos rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Textos Rápidos</label>
@@ -1536,92 +1417,3 @@ function BarcodeGenerator() {
     </div>
   );
 }
-
-function UtilityPlaceholder({ label, icon }: { label: string; icon: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center w-full h-full">
-      <span className="text-5xl mb-4 animate-bounce">{icon}</span>
-      <h2 className="text-xl font-semibold text-gray-700 mb-2">{label}</h2>
-      <p className="text-gray-400">Funcionalidade em construção.</p>
-    </div>
-  );
-}
-
-export default function Utilities() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const toolParam = searchParams.get("tool");
-  const selected = UTILITIES.some((u) => u.key === toolParam) ? toolParam! : UTILITIES[0].key;
-  const setSelected = (key: string) => setSearchParams({ tool: key }, { replace: true, preventScrollReset: true });
-  const selectedUtility = UTILITIES.find(u => u.key === selected);
-
-  const renderSelectedUtility = () => {
-    switch (selected) {
-      case "cnpj":
-        return <CnpjConsult />;
-      case "faker":
-        return <FakerGenerator />;
-      case "geoip":
-        return <GeoIpConsult />;
-      case "fipe":
-        return <FipeBrands />;
-      case "qrcode":
-        return <QrCodeGenerator />;
-      case "cep":
-        return <CepConsult />;
-      case "holidays":
-        return <HolidaysConsult />;
-      case "cpf":
-        return <CpfValidator />;
-      case "cnpjval":
-        return <CnpjValidator />;
-      case "currency":
-        return <CurrencyConverter />;
-      case "number":
-        return <NumberToText />;
-      case "barcode":
-        return <BarcodeGenerator />;
-      default:
-        return selectedUtility ? (
-          <UtilityPlaceholder label={selectedUtility.label} icon={selectedUtility.icon} />
-        ) : (
-          <span className="text-2xl text-gray-400">Selecione uma utilidade acima para começar.</span>
-        );
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-            <span role="img" aria-label="tools" className="text-4xl">🧰</span>
-            Utilidades
-          </h1>
-          <p className="text-lg text-gray-600">
-            Ferramentas rápidas: CNPJ, CEP, QR Code, FIPE, CPF, moedas e mais!
-          </p>
-        </div>
-
-        {/* Navegação de utilidades */}
-        <div className="flex flex-wrap justify-center gap-2 mb-8">
-          {UTILITIES.map((util) => (
-            <button
-              key={util.key}
-              onClick={() => setSelected(util.key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-200 focus:outline-none text-lg font-medium shadow-sm ${selected === util.key ? "bg-green-500 text-white border-green-600 scale-105" : "bg-white text-gray-700 border-gray-300 hover:bg-green-100"}`}
-              aria-pressed={selected === util.key}
-            >
-              <span className="text-xl transition-transform duration-200" style={{ transform: selected === util.key ? "scale(1.3) rotate(-10deg)" : "none" }}>{util.icon}</span>
-              {util.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Área de utilidade selecionada */}
-        <div className="bg-white rounded-lg shadow-lg p-8 min-h-[300px] flex items-center justify-center">
-          {renderSelectedUtility()}
-        </div>
-      </div>
-    </div>
-  );
-} 

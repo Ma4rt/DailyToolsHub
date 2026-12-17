@@ -6,12 +6,24 @@ from io import BytesIO
 import qrcode
 import requests
 from django.conf import settings
+from django.core.cache import cache
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 INVERTEXTO_URL = "https://api.invertexto.com/v1"
 AWESOMEAPI_URL = "https://economia.awesomeapi.com.br/json/last"
-TIMEOUT = 15
+# (tempo para conectar, tempo para responder): falha de conexão é detectada rápido e repetida
+TIMEOUT = (4, 15)
+HOUR = 60 * 60
+DAY = 24 * HOUR
+
+# Sessão com novas tentativas automáticas: a API às vezes recusa a conexão de forma intermitente
+http = requests.Session()
+http.mount("https://", HTTPAdapter(max_retries=Retry(
+    total=2, connect=2, read=0, status=0, backoff_factor=0.5, allowed_methods=["GET"],
+)))
 
 
 def error(message, status=400):
@@ -22,12 +34,21 @@ def only_digits(value):
     return re.sub(r"\D", "", value or "")
 
 
-def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado."):
-    """Chama a API Invertexto e devolve uma JsonResponse com o status HTTP correto."""
+def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado.", cache_for=0):
+    """Chama a API Invertexto e devolve uma JsonResponse com o status HTTP correto.
+
+    cache_for: segundos para guardar a resposta (dados que mudam pouco, como CEP e feriados),
+    evitando gastar cota e depender da API para consultas repetidas.
+    """
     if not settings.INVERTEXTO_TOKEN:
         return error("Serviço não configurado: defina INVERTEXTO_TOKEN no arquivo .env do backend.", 503)
+    cache_key = f"invertexto:{endpoint}:{sorted((params or {}).items())}"
+    if cache_for:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return JsonResponse(cached["body"], status=cached["status"], safe=False)
     try:
-        response = requests.get(
+        response = http.get(
             f"{INVERTEXTO_URL}/{endpoint}",
             params={**(params or {}), "token": settings.INVERTEXTO_TOKEN},
             timeout=TIMEOUT,
@@ -40,6 +61,8 @@ def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado."):
             message = response.json().get("message") or not_found
         except ValueError:
             message = not_found
+        if cache_for:
+            cache.set(cache_key, {"body": {"error": message}, "status": 404}, HOUR)
         return error(message, 404)
     if response.status_code in (401, 403):
         return error("Token da API Invertexto inválido ou expirado.", 502)
@@ -48,9 +71,12 @@ def invertexto(endpoint, params=None, not_found="Nenhum resultado encontrado."):
     if not response.ok:
         return error("O serviço externo retornou um erro. Tente novamente.", 502)
     try:
-        return JsonResponse(response.json(), safe=False)
+        body = response.json()
     except ValueError:
         return error("Resposta inválida do serviço externo.", 502)
+    if cache_for:
+        cache.set(cache_key, {"body": body, "status": 200}, cache_for)
+    return JsonResponse(body, safe=False)
 
 
 @require_GET
@@ -69,7 +95,7 @@ def consulta_cnpj(request):
         return error("O CNPJ deve ter 14 dígitos.")
     if not cnpj_is_valid(cnpj):
         return error("CNPJ inválido (dígitos verificadores não conferem).")
-    return invertexto(f"cnpj/{cnpj}", not_found="CNPJ não encontrado.")
+    return invertexto(f"cnpj/{cnpj}", not_found="CNPJ não encontrado.", cache_for=DAY)
 
 
 @require_GET
@@ -106,7 +132,7 @@ def consulta_ip(request):
         return error("Endereço IP inválido.")
     if not parsed.is_global:
         return error("Este é um IP privado/local (ex.: 192.168.x.x) e não tem localização pública.")
-    return invertexto(f"geoip/{ip}")
+    return invertexto(f"geoip/{ip}", cache_for=DAY)
 
 
 @require_GET
@@ -114,7 +140,7 @@ def consulta_marcas_fipe(request):
     brand_id = request.GET.get("id")
     if not brand_id:
         return error("ID da marca não fornecido.")
-    return invertexto(f"fipe/brands/{brand_id}")
+    return invertexto(f"fipe/brands/{brand_id}", cache_for=DAY)
 
 
 @require_GET
@@ -122,7 +148,7 @@ def consulta_cep(request):
     cep = only_digits(request.GET.get("cep"))
     if len(cep) != 8:
         return error("O CEP deve ter 8 dígitos.")
-    return invertexto(f"cep/{cep}", not_found="CEP não encontrado.")
+    return invertexto(f"cep/{cep}", not_found="CEP não encontrado.", cache_for=7 * DAY)
 
 
 @require_GET
@@ -130,7 +156,7 @@ def consulta_feriados(request):
     year = request.GET.get("year", "")
     if not year.isdigit() or not 1900 <= int(year) <= 2100:
         return error("Informe um ano entre 1900 e 2100.")
-    return invertexto(f"holidays/{year}")
+    return invertexto(f"holidays/{year}", cache_for=7 * DAY)
 
 
 @require_GET
@@ -140,7 +166,7 @@ def numero_por_extenso(request):
         float(number)
     except ValueError:
         return error("Informe um número válido.")
-    return invertexto("number-to-words", {"number": number, "language": "pt", "currency": "BRL"})
+    return invertexto("number-to-words", {"number": number, "language": "pt", "currency": "BRL"}, cache_for=7 * DAY)
 
 
 BARCODE_RULES = {
@@ -164,7 +190,7 @@ def gerar_codigo_barras(request):
     if not settings.INVERTEXTO_TOKEN:
         return error("Serviço não configurado: defina INVERTEXTO_TOKEN no arquivo .env do backend.", 503)
     try:
-        response = requests.get(
+        response = http.get(
             f"{INVERTEXTO_URL}/barcode",
             params={"token": settings.INVERTEXTO_TOKEN, "text": text, "type": barcode_type, "font": "arial"},
             timeout=TIMEOUT,
@@ -246,12 +272,17 @@ def validar_cnpj(request):
 
 
 def brl_rate(code):
-    """Quantos reais vale 1 unidade da moeda `code` (cotação de compra)."""
+    """Quantos reais vale 1 unidade da moeda `code` (cotação de compra). Guardada por 5 minutos."""
     if code == "BRL":
         return 1.0
-    response = requests.get(f"{AWESOMEAPI_URL}/{code}-BRL", timeout=TIMEOUT)
-    response.raise_for_status()
-    return float(response.json()[f"{code}BRL"]["bid"])
+    key = f"brl_rate:{code}"
+    rate = cache.get(key)
+    if rate is None:
+        response = http.get(f"{AWESOMEAPI_URL}/{code}-BRL", timeout=TIMEOUT)
+        response.raise_for_status()
+        rate = float(response.json()[f"{code}BRL"]["bid"])
+        cache.set(key, rate, 5 * 60)
+    return rate
 
 
 @require_GET
