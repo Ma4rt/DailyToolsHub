@@ -9,4 +9,6 @@ export default defineConfig({
   // pré-empacotado pelo Vite no dev, e o worker precisa sair como módulo ES no build.
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg"] },
   worker: { format: "es" },
+  // O build pode rodar com o dev aberto: sem isto o observador de arquivos trava no ffmpeg-core.wasm (EBUSY no Windows)
+  server: { watch: { ignored: ["**/build/**"] } },
 });

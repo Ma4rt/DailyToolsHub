@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { data, Link } from "react-router";
 import type { Route } from "./+types/tool";
 import { CATEGORIES, getTool, TOOLS } from "../tools/registry";
 import { SITE_URL } from "../lib/site";
 import { TOOL_COMPONENTS } from "../tools/components";
 import { AdSlot, Offers } from "../components/Monetization";
+import { recordVisit } from "../lib/user-tools";
 
 // Roda no build: cada ferramenta vira uma página HTML pronta (ver react-router.config.ts)
 export function loader({ params }: Route.LoaderArgs) {
@@ -33,6 +35,8 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
   const Tool = TOOL_COMPONENTS[tool.slug];
   const category = CATEGORIES.find((c) => c.key === tool.category)!;
   const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 4);
+  // Guarda no navegador da pessoa, para a lista "Usadas recentemente" da página inicial
+  useEffect(() => recordVisit(tool.slug), [tool.slug]);
 
   const faqJsonLd = {
     "@context": "https://schema.org",

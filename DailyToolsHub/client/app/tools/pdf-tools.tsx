@@ -78,7 +78,7 @@ function FilePicker({
       <button
         type="button"
         onClick={() => input.current?.click()}
-        className="inline-flex items-center gap-2 bg-gray-900 text-white px-5 py-2.5 rounded-lg hover:bg-gray-700"
+        className="inline-flex items-center gap-2 bg-fg text-canvas px-5 py-2.5 rounded-lg hover:opacity-85"
       >
         📂 {label}
       </button>
