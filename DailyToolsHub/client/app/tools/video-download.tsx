@@ -1,8 +1,8 @@
 import { AudioLines, Download, Film, Link as LinkIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ProgressBar } from "../components/files";
 import { ChoiceCards, ErrorBox, Field, inputClass, SubmitButton, SuccessBox, WarningBox } from "../components/ui";
-import { FLASK_API_URL as API_URL, filenameFromDisposition, saveBlob } from "../lib/api";
+import { FLASK_API_URL as API_URL, filenameFromDisposition, saveBlob, wakeServer } from "../lib/api";
 
 const QUALITIES = [
   { value: "alta", title: "Alta", hint: "até 1080p Full HD" },
@@ -16,6 +16,7 @@ const FORMATS = [
 ];
 
 export function VideoDownload() {
+  useEffect(() => wakeServer(API_URL), []); // o servidor dorme quando fica sem uso: acorda enquanto a pessoa cola o link
   const [url, setUrl] = useState("");
   const [quality, setQuality] = useState("alta");
   const [format, setFormat] = useState("video");

@@ -1,9 +1,8 @@
 # DailyToolsHub
 
 DailyToolsHub é uma plataforma de utilidades online que oferece:
-- Conversão de arquivos (PDF, DOCX, TXT, imagens, vídeo para áudio)
+- PDF e Word no navegador: juntar, dividir e comprimir PDF; PDF para Word, Word para PDF, TXT e imagens para PDF
 - Download de vídeos (YouTube, Instagram, TikTok e outros sites suportados pelo yt-dlp) ou só o áudio
-- PDF no navegador: juntar e dividir; comprimir no servidor
 - Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip); HEIC do iPhone para JPG
 - Vídeo no navegador: converter (MP4, WEBM, MP3), comprimir e transformar em GIF, sem enviar o arquivo
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
@@ -15,7 +14,7 @@ DailyToolsHub é uma plataforma de utilidades online que oferece:
 
 - **Frontend:** React + Vite + TypeScript + Tailwind CSS (pasta `client/`)
 - **Backend:**
-  - Flask (conversão de arquivos, download de vídeos com yt-dlp)
+  - Flask (download de vídeos com yt-dlp; as conversões de arquivo rodam no navegador)
   - Django (utilidades e integração com API Invertexto)
 
 ## Estrutura de Pastas
@@ -133,10 +132,8 @@ contagem de dias úteis com os feriados nacionais.
 
 ## Funcionalidades
 
-- Conversão de documentos (PDF, DOCX, TXT, imagens)
-- Conversão de vídeo para áudio
+- PDF e Word no navegador: juntar, dividir e comprimir PDF; PDF para Word, Word para PDF, TXT e imagens para PDF
 - Download de vídeos (até 1080p, 720p ou 480p) ou só o áudio em MP3
-- PDF no navegador: juntar e dividir; comprimir no servidor
 - Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip); HEIC do iPhone para JPG
 - Vídeo no navegador: converter (MP4, WEBM, MP3), comprimir e transformar em GIF, sem enviar o arquivo
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador

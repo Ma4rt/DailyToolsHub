@@ -85,7 +85,7 @@ const ALL_TOOLS: ToolInfo[] = [
     name: "Comprimir PDF",
     title: "Comprimir PDF: diminuir o tamanho do arquivo",
     seoTitle: "Comprimir PDF grátis: reduzir tamanho de PDF online",
-    description: "Diminua o tamanho de PDFs com fotos ou páginas escaneadas para enviar por e-mail ou WhatsApp. Grátis e sem cadastro.",
+    description: "Diminua o tamanho de PDFs com fotos ou páginas escaneadas para enviar por e-mail ou WhatsApp. Grátis, sem cadastro e sem enviar o arquivo.",
     keywords: "reduzir diminuir tamanho compactar comprimir pdf pesado email",
     steps: [
       "Escolha o PDF",
@@ -95,7 +95,7 @@ const ALL_TOOLS: ToolInfo[] = [
     faq: [
       { q: "Quanto o PDF diminui?", a: "Depende do conteúdo. PDFs com fotos e páginas escaneadas costumam ficar de 50% a 90% menores. PDFs só com texto já são pequenos e quase não mudam." },
       { q: "O texto perde qualidade?", a: "Não: a compressão age sobre as imagens. Textos e desenhos vetoriais continuam idênticos." },
-      { q: "Meu arquivo fica salvo?", a: "Não. O PDF é enviado ao servidor só para a compressão e apagado logo em seguida." },
+      { q: "Meu PDF é enviado para algum servidor?", a: "Não. A compressão acontece no seu navegador; o PDF não sai do seu computador ou celular." },
     ],
   },
   {

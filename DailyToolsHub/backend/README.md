@@ -73,13 +73,10 @@ python app.py
 - `GET /api/number/?number=<number>`
 - `GET /api/barcode/?text=<text>&type=code39&font=arial`
 
-### Flask (Conversão de Arquivos)
+### Flask (Download de vídeos)
 
-#### Conversão de Documentos
-- `POST /convert/pdf-to-docx` - PDF → DOCX
-- `POST /convert/docx-to-pdf` - DOCX → PDF
-- `POST /convert/txt-to-pdf` - TXT → PDF
-- `POST /convert/images-to-pdf` - Imagens → PDF
+As conversões de PDF, Word, TXT e imagens rodam no navegador (`client/app/lib`), sem passar pelo servidor.
+
 - `POST /download/video` - JSON `{url, tipo: video|audio, qualidade: alta|media|baixa}` (yt-dlp; YouTube, Instagram, TikTok, etc.)
 - `GET /health`
 
@@ -89,8 +86,6 @@ python app.py
 - **API Invertexto:** Integração completa com todas as funcionalidades da API
 
 ### Flask
-- **Conversão de Documentos:** Conversão entre formatos PDF, DOCX, TXT
-- **Conversão de Imagens:** Múltiplas imagens para PDF
 - **Download de Vídeos:** via yt-dlp, em até 1080p/720p/480p ou só o áudio em MP3
 
 ### Utilitários

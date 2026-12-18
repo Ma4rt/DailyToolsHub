@@ -29,9 +29,8 @@ export default function Sobre() {
           </li>
           <li>
             <strong>Privacidade primeiro:</strong> sempre que possível, o trabalho é feito no seu próprio navegador. É o
-            caso das ferramentas de imagem, vídeo e áudio, de quase todas as de PDF e Word, das calculadoras e do código
-            Pix. Os arquivos que precisam ir ao servidor são
-            apagados logo depois do processamento.
+            caso de todas as ferramentas de arquivo (PDF, Word, imagem, vídeo e áudio), das calculadoras e do código Pix:
+            seus arquivos não saem do seu aparelho.
           </li>
           <li>
             <strong>Explicamos o resultado:</strong> as calculadoras mostram como cada valor foi obtido e citam a regra
