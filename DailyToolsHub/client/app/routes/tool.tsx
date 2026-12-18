@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect } from "react";
 import { data, Link } from "react-router";
 import type { Route } from "./+types/tool";
@@ -5,7 +6,8 @@ import { CATEGORIES, getTool, TOOLS } from "../tools/registry";
 import { SITE_URL } from "../lib/site";
 import { TOOL_COMPONENTS } from "../tools/components";
 import { AdSlot, Offers } from "../components/Monetization";
-import { recordVisit } from "../lib/user-tools";
+import { recordVisit, useFavorites } from "../lib/user-tools";
+import { FavoriteButton, ToolIconTile } from "../components/ToolCard";
 
 // Roda no build: cada ferramenta vira uma página HTML pronta (ver react-router.config.ts)
 export function loader({ params }: Route.LoaderArgs) {
@@ -37,6 +39,7 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
   const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 4);
   // Guarda no navegador da pessoa, para a lista "Usadas recentemente" da página inicial
   useEffect(() => recordVisit(tool.slug), [tool.slug]);
+  const { favorites, toggle } = useFavorites();
 
   const faqJsonLd = {
     "@context": "https://schema.org",
@@ -49,24 +52,31 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
   };
 
   return (
-    <main className="container mx-auto px-4 py-8 max-w-3xl">
-      <nav aria-label="Navegação estrutural" className="text-sm text-gray-500 mb-4">
-        <Link to="/" className="hover:underline">Início</Link>
-        {" › "}
-        <Link to={`/#${category.key}`} className="hover:underline">{category.label}</Link>
-        {" › "}
-        <span className="text-gray-700">{tool.name}</span>
+    <main className="container mx-auto max-w-3xl px-4 py-8">
+      <nav aria-label="Navegação estrutural" className="mb-6 text-sm text-subtle">
+        <ol className="flex flex-wrap items-center gap-1">
+          <li>
+            <Link to="/" className="transition-colors hover:text-fg">Início</Link>
+          </li>
+          <li aria-hidden><ChevronRight className="size-3.5" /></li>
+          <li>
+            <Link to={`/#${category.key}`} className="transition-colors hover:text-fg">{category.label}</Link>
+          </li>
+          <li aria-hidden><ChevronRight className="size-3.5" /></li>
+          <li aria-current="page" className="text-muted">{tool.name}</li>
+        </ol>
       </nav>
 
-      <header className="text-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-3 flex items-center justify-center gap-3">
-          <span aria-hidden className="text-4xl">{tool.icon}</span>
-          {tool.title}
-        </h1>
-        <p className="text-lg text-gray-600">{tool.description}</p>
+      <header className="mb-8 flex flex-col items-center text-center">
+        <ToolIconTile slug={tool.slug} className="mb-4 size-14 rounded-2xl" iconClass="size-7" />
+        <div className="flex items-start justify-center gap-1">
+          <h1 className="text-balance text-3xl font-bold tracking-tight text-fg sm:text-4xl">{tool.title}</h1>
+          <FavoriteButton tool={tool} favorite={favorites.includes(tool.slug)} onToggle={toggle} className="mt-1 shrink-0 sm:mt-1.5" />
+        </div>
+        <p className="mt-3 max-w-2xl text-pretty text-lg leading-relaxed text-muted">{tool.description}</p>
       </header>
 
-      <section className="bg-white rounded-xl shadow-lg p-6 md:p-8">
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-8">
         <Tool />
       </section>
 
@@ -74,24 +84,32 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
       <AdSlot className="mt-8" />
 
       {tool.steps && (
-        <section className="mt-8">
-          <h2 className="text-xl font-semibold text-gray-800 mb-3">Como usar</h2>
-          <ol className="list-decimal list-inside space-y-1 text-gray-700">
-            {tool.steps.map((step) => (
-              <li key={step}>{step}</li>
+        <section className="mt-12">
+          <h2 className="mb-4 text-xl font-semibold text-fg">Como usar</h2>
+          <ol className="space-y-3">
+            {tool.steps.map((step, i) => (
+              <li key={step} className="flex gap-3">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-text" aria-hidden>
+                  {i + 1}
+                </span>
+                <span className="pt-0.5 text-muted">{step}</span>
+              </li>
             ))}
           </ol>
         </section>
       )}
 
       {tool.faq.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-xl font-semibold text-gray-800 mb-3">Perguntas frequentes</h2>
-          <div className="space-y-2">
+        <section className="mt-12">
+          <h2 className="mb-4 text-xl font-semibold text-fg">Perguntas frequentes</h2>
+          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {tool.faq.map((f) => (
-              <details key={f.q} className="bg-white rounded-lg border border-gray-200 p-4 group">
-                <summary className="font-medium text-gray-800 cursor-pointer">{f.q}</summary>
-                <p className="mt-2 text-gray-600">{f.a}</p>
+              <details key={f.q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-fg transition-colors hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <ChevronDown className="size-4 shrink-0 text-subtle transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="px-5 pb-4 leading-relaxed text-muted">{f.a}</p>
               </details>
             ))}
           </div>
@@ -100,17 +118,17 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
       )}
 
       {related.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-xl font-semibold text-gray-800 mb-3">Ferramentas relacionadas</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <section className="mt-12">
+          <h2 className="mb-4 text-xl font-semibold text-fg">Ferramentas relacionadas</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {related.map((t) => (
               <Link
                 key={t.slug}
                 to={`/${t.slug}`}
-                className="flex items-center gap-3 bg-white rounded-lg border border-gray-200 p-3 hover:border-blue-400 hover:shadow transition"
+                className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md hover:shadow-accent/5"
               >
-                <span aria-hidden className="text-2xl">{t.icon}</span>
-                <span className="font-medium text-gray-800">{t.name}</span>
+                <ToolIconTile slug={t.slug} className="size-10 rounded-lg" iconClass="size-5" />
+                <span className="font-medium text-fg">{t.name}</span>
               </Link>
             ))}
           </div>

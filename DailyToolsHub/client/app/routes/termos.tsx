@@ -60,7 +60,7 @@ export default function Termos() {
       <section>
         <h2>5. Privacidade</h2>
         <p>
-          O tratamento dos seus dados está descrito na <Link to="/privacidade" className="text-blue-600 underline">Política de Privacidade</Link>.
+          O tratamento dos seus dados está descrito na <Link to="/privacidade">Política de Privacidade</Link>.
         </p>
       </section>
 

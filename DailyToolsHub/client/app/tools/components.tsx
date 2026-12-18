@@ -9,7 +9,6 @@ import { PixQrCode } from "./pix";
 import { ImageCompressor, ImageConverter, ImageResizer } from "./image-tools";
 import { VideoCompressor, VideoConverter, VideoToAudio, VideoToGif } from "./video-tools";
 import {
-  BarcodeGenerator,
   CepConsult,
   CnpjConsult,
   CnpjValidator,
@@ -19,8 +18,8 @@ import {
   GeoIpConsult,
   HolidaysConsult,
   NumberToText,
-  QrCodeGenerator,
-} from "./utility-tools";
+} from "./query-tools";
+import { BarcodeGenerator, QrCodeGenerator } from "./utility-tools";
 
 /** Liga cada slug do catálogo (registry.ts) ao componente que implementa a ferramenta. */
 export const TOOL_COMPONENTS: Record<string, ComponentType> = {

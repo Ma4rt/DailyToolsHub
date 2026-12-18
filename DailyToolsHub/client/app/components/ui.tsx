@@ -1,18 +1,22 @@
+import { CircleAlert, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** Peças de formulário e resultado usadas pelas calculadoras e geradores. */
+/** Peças de formulário e resultado usadas pelas calculadoras, consultas e geradores. */
 
 export const inputClass =
-  "w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 bg-white";
+  "w-full rounded-lg border border-line-strong bg-surface px-4 py-3 text-fg placeholder:text-subtle transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60";
+
+export const secondaryButton =
+  "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:opacity-50";
 
 export function Field({ id, label, hint, children }: { id: string; label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
         {label}
       </label>
       {children}
-      {hint && <p className="text-xs text-gray-500 mt-1">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs text-subtle">{hint}</p>}
     </div>
   );
 }
@@ -41,7 +45,7 @@ export function MoneyInput({
 }) {
   return (
     <div className="relative">
-      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">R$</span>
+      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle">R$</span>
       <input
         id={id}
         type="text"
@@ -57,30 +61,88 @@ export function MoneyInput({
   );
 }
 
-export function SubmitButton({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
+/** Botão principal do formulário. Com loading, mostra o giro e o texto de espera. */
+export function SubmitButton({
+  children,
+  disabled,
+  loading = false,
+  loadingText = "Aguarde...",
+  icon,
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+  loading?: boolean;
+  loadingText?: string;
+  icon?: ReactNode;
+}) {
   return (
     <button
       type="submit"
-      disabled={disabled}
-      className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 font-medium"
+      disabled={disabled || loading}
+      aria-busy={loading}
+      className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 font-medium text-accent-fg shadow-sm transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {children}
+      {loading ? (
+        <>
+          <Loader2 className="size-5 animate-spin" aria-hidden />
+          {loadingText}
+        </>
+      ) : (
+        <>
+          {icon}
+          {children}
+        </>
+      )}
     </button>
+  );
+}
+
+/** Sugestões rápidas que preenchem o formulário (ou já consultam). */
+export function Chips<T extends string>({
+  label,
+  options,
+  onPick,
+  active,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  onPick: (value: T) => void;
+  active?: T;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={label}>
+      <span className="text-xs font-medium text-subtle">{label}:</span>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onPick(o.value)}
+          aria-pressed={active === undefined ? undefined : active === o.value}
+          className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+            active === o.value
+              ? "border-accent bg-accent-soft text-accent-text"
+              : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
 export function ErrorBox({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div role="alert" className="mt-4 bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 flex gap-2">
-      <span aria-hidden>❌</span>
+    <div role="alert" className="mt-4 flex gap-2.5 rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger">
+      <CircleAlert className="mt-px size-5 shrink-0" aria-hidden />
       <span>{message}</span>
     </div>
   );
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-gray-500 leading-relaxed">{children}</p>;
+  return <p className="text-xs leading-relaxed text-subtle">{children}</p>;
 }
 
 export type ValueRow = {
@@ -97,20 +159,20 @@ export function formatBRL(valor: number) {
 
 export function ValueTable({ rows, caption }: { rows: ValueRow[]; caption?: string }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
       <table className="w-full text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <tbody>
           {rows.map((row, i) => {
             const kind = row.kind ?? "plus";
-            const color = kind === "minus" ? "text-red-600" : kind === "total" ? "text-gray-900" : kind === "info" ? "text-gray-600" : "text-gray-900";
+            const color = kind === "minus" ? "text-danger" : kind === "info" ? "text-muted" : "text-fg";
             return (
-              <tr key={i} className={`border-b border-gray-100 last:border-0 ${kind === "total" ? "bg-gray-50 font-semibold" : ""}`}>
+              <tr key={i} className={`border-b border-line last:border-0 ${kind === "total" ? "bg-surface-2 font-semibold" : ""}`}>
                 <td className="px-4 py-3 align-top">
-                  <div className={kind === "info" ? "text-gray-600" : "text-gray-800"}>{row.label}</div>
-                  {row.detail && <div className="text-xs text-gray-500 mt-0.5">{row.detail}</div>}
+                  <div className={kind === "info" ? "text-muted" : "text-fg"}>{row.label}</div>
+                  {row.detail && <div className="mt-0.5 text-xs text-subtle">{row.detail}</div>}
                 </td>
-                <td className={`px-4 py-3 text-right whitespace-nowrap align-top tabular-nums ${color}`}>
+                <td className={`whitespace-nowrap px-4 py-3 text-right align-top tabular-nums ${color}`}>
                   {kind === "minus" ? "− " : ""}
                   {formatBRL(row.value)}
                 </td>
@@ -124,11 +186,11 @@ export function ValueTable({ rows, caption }: { rows: ValueRow[]; caption?: stri
 }
 
 export function BigResult({ label, value, tone = "green" }: { label: string; value: string; tone?: "green" | "blue" }) {
-  const styles = tone === "green" ? "bg-green-50 border-green-200 text-green-800" : "bg-blue-50 border-blue-200 text-blue-800";
+  const styles = tone === "green" ? "border-success-line bg-success-soft text-success" : "border-accent/30 bg-accent-soft text-accent-text";
   return (
-    <div className={`rounded-lg border p-5 text-center ${styles}`} role="status">
+    <div className={`rounded-xl border p-5 text-center motion-safe:animate-[result-in_0.25s_ease-out] ${styles}`} role="status">
       <div className="text-sm font-medium">{label}</div>
-      <div className="text-3xl sm:text-4xl font-bold mt-1 tabular-nums break-words">{value}</div>
+      <div className="mt-1 break-words text-3xl font-bold tabular-nums text-fg sm:text-4xl">{value}</div>
     </div>
   );
 }

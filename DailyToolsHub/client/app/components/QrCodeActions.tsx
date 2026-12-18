@@ -1,5 +1,7 @@
+import { Download, Printer } from "lucide-react";
 import { useState } from "react";
 import { saveBlob } from "../lib/api";
+import { inputClass, secondaryButton } from "./ui";
 
 const QR_PRINT_SIZES = [
   { cm: 5, label: "Pequeno (5 cm)" },
@@ -55,44 +57,42 @@ export function QrCodeActions({ png, svg, fileName, defaultCaption = "" }: QrCod
   };
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="space-y-5">
       <div>
-        <p className="text-sm font-medium text-gray-700 mb-2">Baixar imagem</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <p className="mb-2 text-sm font-medium text-fg">Baixar imagem</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={downloadPng}
-            className="flex items-center justify-center gap-2 bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition-colors"
+            className="flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 font-medium text-accent-fg transition-colors hover:bg-accent-hover"
           >
-            ⬇️ Baixar PNG
+            <Download className="size-4" aria-hidden />
+            Baixar PNG
           </button>
           {svg && (
-            <button
-              type="button"
-              onClick={downloadSvg}
-              className="flex items-center justify-center gap-2 bg-white text-green-700 border border-green-600 py-3 px-4 rounded-lg hover:bg-green-100 transition-colors"
-            >
-              ⬇️ Baixar SVG
+            <button type="button" onClick={downloadSvg} className={`${secondaryButton} py-3 text-base`}>
+              <Download className="size-4" aria-hidden />
+              Baixar SVG
             </button>
           )}
         </div>
-        <p className="text-xs text-gray-500 mt-2">
+        <p className="mt-2 text-xs text-subtle">
           PNG: para enviar no WhatsApp, redes sociais ou colar em documentos. SVG: vetor que fica nítido em
           qualquer tamanho, ideal para gráficas, banners e adesivos.
         </p>
       </div>
-  
+
       {svg && (
-        <div className="border-t border-green-200 pt-5">
-          <p className="text-sm font-medium text-gray-700 mb-3">Imprimir</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="border-t border-line pt-5">
+          <p className="mb-3 text-sm font-medium text-fg">Imprimir</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="qrPrintSize" className="block text-xs text-gray-600 mb-1">Tamanho no papel</label>
+              <label htmlFor="qrPrintSize" className="mb-1 block text-xs text-muted">Tamanho no papel</label>
               <select
                 id="qrPrintSize"
                 value={printSize}
                 onChange={(e) => setPrintSize(Number(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900"
+                className={`${inputClass} py-2`}
               >
                 {QR_PRINT_SIZES.map((s) => (
                   <option key={s.cm} value={s.cm}>{s.label}</option>
@@ -100,7 +100,7 @@ export function QrCodeActions({ png, svg, fileName, defaultCaption = "" }: QrCod
               </select>
             </div>
             <div>
-              <label htmlFor="qrCaption" className="block text-xs text-gray-600 mb-1">Texto abaixo (opcional)</label>
+              <label htmlFor="qrCaption" className="mb-1 block text-xs text-muted">Texto abaixo (opcional)</label>
               <input
                 id="qrCaption"
                 type="text"
@@ -108,18 +108,19 @@ export function QrCodeActions({ png, svg, fileName, defaultCaption = "" }: QrCod
                 maxLength={80}
                 onChange={(e) => setCaption(e.target.value)}
                 placeholder="Ex.: Escaneie para ver o cardápio"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900"
+                className={`${inputClass} py-2`}
               />
             </div>
           </div>
           <button
             type="button"
             onClick={() => printQrCode(svg, printSize, caption.trim())}
-            className="mt-3 w-full flex items-center justify-center gap-2 bg-fg text-canvas py-3 px-4 rounded-lg hover:opacity-85 transition-colors"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-fg px-4 py-3 font-medium text-canvas transition-opacity hover:opacity-85"
           >
-            🖨️ Imprimir QR Code
+            <Printer className="size-4" aria-hidden />
+            Imprimir QR Code
           </button>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="mt-2 text-xs text-subtle">
             Na janela de impressão você também pode escolher &quot;Salvar como PDF&quot;.
           </p>
         </div>
