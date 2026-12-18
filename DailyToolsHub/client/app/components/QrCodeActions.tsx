@@ -115,7 +115,7 @@ export function QrCodeActions({ png, svg, fileName, defaultCaption = "" }: QrCod
           <button
             type="button"
             onClick={() => printQrCode(svg, printSize, caption.trim())}
-            className="mt-3 w-full flex items-center justify-center gap-2 bg-gray-800 text-white py-3 px-4 rounded-lg hover:bg-gray-900 transition-colors"
+            className="mt-3 w-full flex items-center justify-center gap-2 bg-fg text-canvas py-3 px-4 rounded-lg hover:opacity-85 transition-colors"
           >
             🖨️ Imprimir QR Code
           </button>

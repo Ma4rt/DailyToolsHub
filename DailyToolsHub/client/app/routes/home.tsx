@@ -1,7 +1,12 @@
+import { History, Search, SearchX, Sparkles, Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { ToolCard, ToolIconTile } from "../components/ToolCard";
+import { searchTerms, searchTools } from "../lib/search";
 import { SITE_URL } from "../lib/site";
-import { CATEGORIES, TOOLS } from "../tools/registry";
+import { useFavorites, useRecents } from "../lib/user-tools";
+import { CATEGORY_ICONS } from "../tools/icons";
+import { CATEGORIES, TOOLS, type ToolInfo } from "../tools/registry";
 
 export function meta() {
   return [
@@ -37,14 +42,6 @@ export function meta() {
   ];
 }
 
-/** Palavras que não ajudam a achar a ferramenta e são ignoradas na busca. */
-const STOP_WORDS = new Set(["de", "do", "da", "dos", "das", "em", "no", "na", "o", "a", "os", "as", "um", "uma", "para", "pra", "com", "e", "meu", "minha"]);
-
-/** Remove acentos e deixa minúsculo, para a busca achar "conversao" em "Conversão". */
-function normalize(text: string) {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
 export default function Home() {
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -53,77 +50,166 @@ export default function Home() {
   useEffect(() => {
     if (searchRef.current?.value) setQuery(searchRef.current.value);
   }, []);
-  // Palavras longas são comparadas pelo começo, para "conversao" achar "conversor" e "consultar" achar "consulta"
-  const terms = normalize(query)
-    .split(/\s+/)
-    .filter((term) => term && !STOP_WORDS.has(term))
-    .map((term) => (term.length > 6 ? term.slice(0, Math.max(6, term.length - 3)) : term));
-  // Quantos termos da busca aparecem na ferramenta. Compara com o começo de cada palavra:
-  // "ip" acha "IP", mas não o "ip" dentro de "FIPE"
-  const score = (t: (typeof TOOLS)[number]) => {
-    const words = normalize(`${t.name} ${t.title} ${t.description} ${t.keywords}`).split(/[^a-z0-9]+/);
-    return terms.filter((term) => words.some((word) => word.startsWith(term))).length;
-  };
-  const scored = TOOLS.map((tool) => ({ tool, score: score(tool) }));
-  // Mostra as que têm todos os termos; se nenhuma tiver (perguntas como "quanto vou receber de férias"),
-  // mostra as que têm mais termos em comum
-  const best = Math.max(0, ...scored.map((s) => s.score));
-  const filtered = terms.length === 0 ? TOOLS : best === 0 ? [] : scored.filter((s) => s.score === best).map((s) => s.tool);
+  const searching = searchTerms(query).length > 0;
+  const results = searchTools(query, TOOLS);
+  const { favorites, toggle } = useFavorites();
 
   return (
-    <main className="container mx-auto px-4 py-10 max-w-6xl">
-      <header className="text-center mb-8">
-        <h1 className="text-4xl font-bold text-gray-800 mb-3">Ferramentas grátis para o dia a dia</h1>
-        <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-          Converta documentos, extraia áudio, consulte CNPJ e CEP, gere QR Codes e muito mais. Sem cadastro.
-        </p>
-      </header>
+    <main>
+      <section className="relative isolate overflow-hidden border-b border-line/60">
+        {/* Fundo: brilho na cor de destaque e uma grade bem leve, que some nas bordas */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute left-1/2 top-[-12rem] h-[32rem] w-[56rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,var(--hero-glow),transparent)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--line)_1px,transparent_1px),linear-gradient(to_bottom,var(--line)_1px,transparent_1px)] bg-[size:44px_44px] opacity-60 [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]" />
+        </div>
 
-      <div className="max-w-xl mx-auto mb-10">
-        <label htmlFor="busca" className="sr-only">Buscar ferramenta</label>
-        <input
-          id="busca"
-          type="search"
-          ref={searchRef}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="O que você precisa fazer? Ex.: juntar fotos em PDF, consultar CEP..."
-          className="w-full px-5 py-4 text-lg border border-gray-300 rounded-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-          autoComplete="off"
-        />
-      </div>
+        <div className="mx-auto max-w-3xl px-4 pb-12 pt-14 text-center sm:pb-16 sm:pt-20">
+          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3.5 py-1 text-xs font-medium text-muted shadow-sm backdrop-blur">
+            <Sparkles className="size-3.5 text-accent-text" aria-hidden />
+            {TOOLS.length} ferramentas grátis · sem cadastro
+          </p>
+          <h1 className="mt-6 text-balance text-4xl font-bold tracking-tight text-fg sm:text-5xl">
+            Ferramentas grátis para o{" "}
+            <span className="bg-linear-to-r from-accent-text to-sky-500 bg-clip-text text-transparent">dia a dia</span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-pretty text-lg text-muted">
+            Converta PDF e imagens, calcule salário e rescisão, consulte CNPJ e CEP, gere QR Code Pix e muito mais.
+          </p>
 
-      {filtered.length === 0 && (
-        <p className="text-center text-gray-500">
-          Nenhuma ferramenta encontrada para "{query}". Tente outras palavras.
-        </p>
-      )}
+          <div className="relative mx-auto mt-8 max-w-xl">
+            <label htmlFor="busca" className="sr-only">
+              Buscar ferramenta
+            </label>
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-subtle" aria-hidden />
+            <input
+              id="busca"
+              type="search"
+              ref={searchRef}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="O que você precisa fazer?"
+              className="h-14 w-full rounded-2xl border border-line bg-surface pl-12 pr-4 text-base text-fg shadow-lg shadow-black/[0.04] outline-none transition placeholder:text-subtle focus:border-accent focus:ring-4 focus:ring-accent/15"
+              autoComplete="off"
+            />
+          </div>
 
-      {CATEGORIES.map((category) => {
-        const tools = filtered.filter((t) => t.category === category.key);
-        if (tools.length === 0) return null;
-        return (
-          <section key={category.key} id={category.key} className="mb-10 scroll-mt-20">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
-              <span aria-hidden>{category.icon}</span> {category.label}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {tools.map((tool) => (
-                <Link
-                  key={tool.slug}
-                  to={`/${tool.slug}`}
-                  className="flex gap-4 bg-white rounded-xl border border-gray-200 p-5 hover:border-blue-400 hover:shadow-md transition"
+          <nav
+            aria-label="Categorias"
+            className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-auto sm:max-w-2xl sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+          >
+            {CATEGORIES.map((c) => {
+              const Icon = CATEGORY_ICONS[c.key];
+              return (
+                <a
+                  key={c.key}
+                  href={`#${c.key}`}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-sm text-muted backdrop-blur transition-colors hover:border-accent/40 hover:text-fg"
                 >
-                  <span aria-hidden className="text-3xl">{tool.icon}</span>
-                  <span>
-                    <span className="block font-semibold text-gray-800">{tool.name}</span>
-                    <span className="block text-sm text-gray-600 mt-1">{tool.description}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+                  <Icon className="size-4" aria-hidden strokeWidth={1.75} />
+                  {c.label}
+                </a>
+              );
+            })}
+          </nav>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-4">
+        {!searching && <YourTools favorites={favorites} onToggleFavorite={toggle} />}
+
+        {searching && (
+          <p className="sr-only" aria-live="polite">
+            {results.length === 1 ? "1 ferramenta encontrada" : `${results.length} ferramentas encontradas`}
+          </p>
+        )}
+        {searching && results.length === 0 && (
+          <div className="mt-12 flex flex-col items-center gap-3 text-center text-muted">
+            <SearchX className="size-8 text-subtle" aria-hidden />
+            <p>
+              Nenhuma ferramenta encontrada para “{query.trim()}”. Tente outras palavras.
+            </p>
+          </div>
+        )}
+
+        {CATEGORIES.map((category) => {
+          const tools = results.filter((t) => t.category === category.key);
+          if (tools.length === 0) return null;
+          const Icon = CATEGORY_ICONS[category.key];
+          return (
+            <section key={category.key} id={category.key} className="mt-12 scroll-mt-24" aria-labelledby={`cat-${category.key}`}>
+              <div className="mb-4 flex items-center gap-3">
+                <span className="grid size-9 place-items-center rounded-xl border border-line bg-surface text-accent-text shadow-sm">
+                  <Icon className="size-[18px]" aria-hidden strokeWidth={1.75} />
+                </span>
+                <h2 id={`cat-${category.key}`} className="text-lg font-semibold tracking-tight text-fg">
+                  {category.label}
+                </h2>
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-subtle">{tools.length}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {tools.map((tool) => (
+                  <ToolCard key={tool.slug} tool={tool} favorite={favorites.includes(tool.slug)} onToggleFavorite={toggle} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </main>
+  );
+}
+
+const bySlug = new Map(TOOLS.map((t) => [t.slug, t]));
+
+/** Favoritas e recentes da pessoa (só no navegador dela). Não aparece para quem ainda não usou nada. */
+function YourTools({ favorites, onToggleFavorite }: { favorites: string[]; onToggleFavorite: (slug: string) => void }) {
+  const recents = useRecents();
+  const fav = favorites.map((s) => bySlug.get(s)).filter((t): t is ToolInfo => !!t);
+  const rec = recents
+    .filter((s) => !favorites.includes(s))
+    .map((s) => bySlug.get(s))
+    .filter((t): t is ToolInfo => !!t);
+  if (fav.length === 0 && rec.length === 0) return null;
+
+  return (
+    <section className="mt-10 space-y-8" aria-label="Suas ferramentas" data-testid="your-tools">
+      {fav.length > 0 && (
+        <div>
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
+            <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden /> Suas favoritas
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {fav.map((tool) => (
+              <ToolCard key={tool.slug} tool={tool} favorite onToggleFavorite={onToggleFavorite} />
+            ))}
+          </div>
+        </div>
+      )}
+      {rec.length > 0 && (
+        <div>
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
+            <History className="size-4" aria-hidden /> Usadas recentemente
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {rec.map((tool) => (
+              <li key={tool.slug}>
+                <Link
+                  to={`/${tool.slug}`}
+                  className="group inline-flex items-center gap-2 rounded-xl border border-line bg-surface py-1.5 pl-1.5 pr-3 text-sm font-medium text-fg transition hover:border-accent/40 hover:shadow-sm"
+                >
+                  <ToolIconTile slug={tool.slug} className="size-7 rounded-lg" iconClass="size-4" />
+                  {tool.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {fav.length === 0 && (
+            <p className="mt-3 text-xs text-subtle">
+              Dica: toque na <Star className="inline size-3 align-[-1px]" aria-label="estrela" /> de uma ferramenta para deixá-la
+              sempre aqui no topo.
+            </p>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

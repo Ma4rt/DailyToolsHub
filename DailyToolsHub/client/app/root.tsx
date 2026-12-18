@@ -10,8 +10,10 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
-import { CATEGORIES } from "./tools/registry";
 import { ADSENSE_CLIENT, ADSENSE_ENABLED } from "./monetization/config";
+import { THEME_COLORS, THEME_SCRIPT } from "./lib/theme";
+import { SiteFooter, SiteHeader } from "./components/SiteChrome";
+import { CommandPalette } from "./components/CommandPalette";
 
 export const meta: Route.MetaFunction = () => [{ title: "DailyToolsHub" }];
 
@@ -35,15 +37,19 @@ export const links: Route.LinksFunction = () => [
 
 /** Exibido só se uma página não tiver sido gerada no build (não deve acontecer). */
 export function HydrateFallback() {
-  return <main className="container mx-auto px-4 py-16 text-center text-gray-500">Carregando...</main>;
+  return <main className="container mx-auto px-4 py-16 text-center text-muted">Carregando...</main>;
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    // suppressHydrationWarning: o THEME_SCRIPT põe a classe "dark" no <html> antes do React carregar
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <meta name="theme-color" content={THEME_COLORS.light} media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content={THEME_COLORS.dark} media="(prefers-color-scheme: dark)" />
         <Meta />
         <Links />
         {ADSENSE_ENABLED && (
@@ -57,16 +63,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </>
         )}
       </head>
-      <body className="min-h-screen flex flex-col">
-        <Header />
-        <div className="flex-1">{children}</div>
-        <footer className="text-center text-sm text-gray-500 py-6 px-4 bg-white border-t flex flex-wrap justify-center gap-x-4 gap-y-2">
-          <span>© {new Date().getFullYear()} DailyToolsHub · ferramentas gratuitas</span>
-          <Link to="/sobre" className="hover:underline">Sobre</Link>
-          <Link to="/contato" className="hover:underline">Contato</Link>
-          <Link to="/privacidade" className="hover:underline">Privacidade</Link>
-          <Link to="/termos" className="hover:underline">Termos de uso</Link>
-        </footer>
+      <body className="flex min-h-screen flex-col">
+        <a
+          href="#conteudo"
+          className="sr-only z-50 rounded-lg bg-accent px-4 py-2 text-accent-fg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        >
+          Pular para o conteúdo
+        </a>
+        <SiteHeader />
+        <div id="conteudo" className="flex-1">
+          {children}
+        </div>
+        <SiteFooter />
+        <CommandPalette />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -74,29 +83,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
-
-function Header() {
-  return (
-    <header className="bg-white border-b shadow-sm sm:sticky top-0 z-10">
-      <nav className="container mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Link to="/" className="font-bold text-lg text-gray-800 flex items-center gap-2">
-          <img src="/favicon.svg" alt="" width={28} height={28} className="w-7 h-7" /> DailyToolsHub
-        </Link>
-        <div className="flex gap-1 text-sm overflow-x-auto whitespace-nowrap w-full sm:w-auto pb-1 sm:pb-0">
-          {CATEGORIES.map((c) => (
-            <Link
-              key={c.key}
-              to={`/#${c.key}`}
-              className="px-3 py-1.5 rounded-full text-gray-700 hover:bg-gray-100 transition-colors"
-            >
-              <span aria-hidden>{c.icon}</span> {c.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
-    </header>
-  );
-}
 
 export default function App() {
   return <Outlet />;
@@ -122,7 +108,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="pt-16 p-4 container mx-auto">
       <h1 className="text-3xl font-bold mb-2">{message}</h1>
       <p className="mb-4">{details}</p>
-      <Link to="/" className="text-blue-600 underline">Voltar para o início</Link>
+      <Link to="/" className="text-accent-text underline">Voltar para o início</Link>
       {stack && (
         <pre className="w-full p-4 overflow-x-auto">
           <code>{stack}</code>
