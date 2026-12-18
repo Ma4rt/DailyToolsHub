@@ -1,7 +1,7 @@
 /**
  * Monetização: tudo fica desligado até ser configurado.
  *
- * AdSense: defina no Render (serviço dailytoolshub-web) e faça um novo deploy:
+ * AdSense: defina no Render (serviço dailytoolshub-site) e faça um novo deploy:
  *   VITE_ADSENSE_CLIENT = ca-pub-1234567890123456   (ID do editor, aparece no painel do AdSense)
  *   VITE_ADSENSE_SLOT   = 1234567890                (ID do bloco de anúncio "Display", criado no painel)
  * Com o VITE_ADSENSE_CLIENT definido, o site passa a ter o código de verificação do AdSense e o /ads.txt.

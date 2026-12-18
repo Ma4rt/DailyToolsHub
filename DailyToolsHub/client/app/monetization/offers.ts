@@ -47,6 +47,24 @@ export const OFFERS: Offer[] = [
     url: "",
     tools: ["consulta-cnpj", "validar-cnpj"],
   },
+  {
+    id: "editor-pdf",
+    partner: "Wondershare",
+    title: "Precisa mudar o texto dentro do PDF?",
+    text: "O PDFelement é um editor de PDF completo: altera textos e imagens, preenche formulários e assina documentos. É pago, com teste gratuito.",
+    cta: "Conhecer o PDFelement",
+    // Awin, programa Wondershare (awinmid 88453), destino pdf.wondershare.com.br
+    url: "https://www.awin1.com/cread.php?awinmid=88453&awinaffid=3192232&ued=https%3A%2F%2Fpdf.wondershare.com.br%2F",
+    tools: [
+      "juntar-pdf",
+      "dividir-pdf",
+      "comprimir-pdf",
+      "pdf-para-word",
+      "word-para-pdf",
+      "txt-para-pdf",
+      "imagens-para-pdf",
+    ],
+  },
 ];
 
 export function offersFor(slug: string) {
