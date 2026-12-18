@@ -16,6 +16,11 @@ import { ADSENSE_CLIENT, ADSENSE_ENABLED } from "./monetization/config";
 export const meta: Route.MetaFunction = () => [{ title: "DailyToolsHub" }];
 
 export const links: Route.LinksFunction = () => [
+  // Ícone do site (aba do navegador e resultados do Google; o Google pede no mínimo 48x48)
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+  { rel: "manifest", href: "/site.webmanifest" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -75,7 +80,7 @@ function Header() {
     <header className="bg-white border-b shadow-sm sm:sticky top-0 z-10">
       <nav className="container mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
         <Link to="/" className="font-bold text-lg text-gray-800 flex items-center gap-2">
-          <span aria-hidden>🛠️</span> DailyToolsHub
+          <img src="/favicon.svg" alt="" width={28} height={28} className="w-7 h-7" /> DailyToolsHub
         </Link>
         <div className="flex gap-1 text-sm overflow-x-auto whitespace-nowrap w-full sm:w-auto pb-1 sm:pb-0">
           {CATEGORIES.map((c) => (

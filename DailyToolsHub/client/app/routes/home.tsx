@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { SITE_URL } from "../lib/site";
 import { CATEGORIES, TOOLS } from "../tools/registry";
 
 export function meta() {
@@ -8,7 +9,30 @@ export function meta() {
     {
       name: "description",
       content:
-        "Converta PDF e Word, extraia áudio de vídeos, consulte CNPJ, CEP e feriados, gere QR Code e mais. Grátis e sem cadastro.",
+        "Converta PDF, Word e imagens (até HEIC do iPhone), calcule salário e rescisão, consulte CNPJ, CEP e Tabela FIPE, gere QR Code Pix e mais. Grátis e sem cadastro.",
+    },
+    // Nome e logo do site para o Google (em vez de mostrar só o endereço)
+    {
+      "script:ld+json": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": `${SITE_URL}/#website`,
+            name: "DailyToolsHub",
+            alternateName: ["Daily Tools Hub", "dailytoolshub.com.br"],
+            url: `${SITE_URL}/`,
+            inLanguage: "pt-BR",
+          },
+          {
+            "@type": "Organization",
+            "@id": `${SITE_URL}/#organization`,
+            name: "DailyToolsHub",
+            url: `${SITE_URL}/`,
+            logo: `${SITE_URL}/icon-512.png`,
+          },
+        ],
+      },
     },
   ];
 }
