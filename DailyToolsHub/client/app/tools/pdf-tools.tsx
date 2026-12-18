@@ -1,10 +1,10 @@
-import axios from "axios";
 import { ArrowDown, ArrowUp, Combine, FileText, Minimize2, Scissors, Trash } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FileDrop, PrivacyNote } from "../components/files";
 import { Busy, ChoiceCards, ErrorBox, Field, inputClass, primaryButton, SuccessBox, WarningBox } from "../components/ui";
-import { FLASK_API_URL, filenameFromDisposition, getErrorMessage, retryWhenServerWakes, saveBlob, wakeServer } from "../lib/api";
+import { saveBlob } from "../lib/api";
 import { baseName, formatBytes, loadPdfLib, openPdf, parsePageRanges, pdfBlob } from "../lib/pdf";
+import type { CompressionLevel } from "../lib/pdf-compress";
 
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 
@@ -245,9 +245,9 @@ export function SplitPdf() {
   );
 }
 
-// ---------------------------------------------------------------------------- Comprimir (servidor)
+// ---------------------------------------------------------------------------- Comprimir
 
-const LEVELS = [
+const LEVELS: { key: CompressionLevel; title: string; hint: string }[] = [
   { key: "leve", title: "Leve", hint: "Qualidade quase igual, redução menor" },
   { key: "recomendada", title: "Recomendada", hint: "Bom equilíbrio entre tamanho e qualidade" },
   { key: "forte", title: "Forte", hint: "Arquivo bem menor, imagens com menos qualidade" },
@@ -255,38 +255,29 @@ const LEVELS = [
 
 export function CompressPdf() {
   const [file, setFile] = useState<File | null>(null);
-  const [level, setLevel] = useState("recomendada");
+  const [level, setLevel] = useState<CompressionLevel>("recomendada");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ before: number; after: number } | null>(null);
-  const [waking, setWaking] = useState(false);
-  useEffect(() => wakeServer(FLASK_API_URL), []);
+  const [progress, setProgress] = useState<string | null>(null);
 
   const compress = async () => {
     if (!file) return;
     setBusy(true);
     setError(null);
     setResult(null);
-    const form = new FormData();
-    form.append("file", file);
-    form.append("level", level);
     try {
-      const res = await retryWhenServerWakes(
-        FLASK_API_URL,
-        () => axios.post(`${FLASK_API_URL}/convert/compress-pdf`, form, { responseType: "blob" }),
-        () => setWaking(true),
+      const { compressPdfFile } = await import("../lib/pdf-compress");
+      const out = await compressPdfFile(file, level, (done, total) =>
+        setProgress(total > 1 ? `Comprimindo imagem ${Math.min(done + 1, total)} de ${total}...` : null),
       );
-      const before = Number(res.headers["x-original-size"]) || file.size;
-      const after = Number(res.headers["x-compressed-size"]) || res.data.size;
-      setResult({ before, after });
-      if (after < before) {
-        saveBlob(res.data, filenameFromDisposition(res.headers["content-disposition"], `${baseName(file.name)}_comprimido.pdf`));
-      }
+      setResult({ before: out.before, after: out.after });
+      if (out.after < out.before) saveBlob(pdfBlob(out.bytes), `${baseName(file.name)}_comprimido.pdf`);
     } catch (err: any) {
-      setError(await getErrorMessage(err, "Não foi possível comprimir o PDF."));
+      setError(err?.message || "Não foi possível comprimir o PDF.");
     } finally {
       setBusy(false);
-      setWaking(false);
+      setProgress(null);
     }
   };
 
@@ -315,7 +306,7 @@ export function CompressPdf() {
       />
 
       <button type="button" className={primaryButton} disabled={busy || !file} onClick={compress}>
-        <Busy busy={busy} busyText={waking ? "Acordando o servidor (pode levar até 1 minuto)..." : "Comprimindo..."} icon={<Minimize2 className="size-5" aria-hidden />}>
+        <Busy busy={busy} busyText={progress ?? "Comprimindo..."} icon={<Minimize2 className="size-5" aria-hidden />}>
           Comprimir PDF
         </Busy>
       </button>
@@ -331,7 +322,7 @@ export function CompressPdf() {
             a compressão funciona melhor em PDFs com fotos e páginas escaneadas.
           </WarningBox>
         ))}
-      <PrivacyNote>O arquivo é enviado ao servidor só para a compressão e apagado logo em seguida.</PrivacyNote>
+      <PrivacyNote />
     </div>
   );
 }

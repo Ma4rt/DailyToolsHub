@@ -21,18 +21,13 @@ export default function Privacidade() {
       </section>
 
       <section>
-        <h2>2. Arquivos que você envia</h2>
+        <h2>2. Seus arquivos</h2>
         <ul>
           <li>
-            A maioria das ferramentas de arquivo funciona no seu próprio navegador e o arquivo não sai do seu aparelho: juntar e
-            dividir PDF, PDF para Word, Word para PDF, TXT para PDF, imagens para PDF, todas as ferramentas de imagem e
-            todas as de vídeo e áudio.
+            Todas as ferramentas de arquivo funcionam no seu próprio navegador: PDF (juntar, dividir, comprimir), Word, TXT,
+            imagens, vídeo e áudio. O arquivo não sai do seu aparelho e nós não temos acesso a ele.
           </li>
-          <li>
-            Comprimir PDF envia o arquivo ao nosso servidor, que o usa apenas para fazer a compressão e o apaga logo depois
-            que o resultado é gerado. Não guardamos cópias nem olhamos o conteúdo.
-          </li>
-          <li>O arquivo convertido é enviado direto para o seu navegador.</li>
+          <li>O resultado é gerado no seu aparelho e baixado direto por ele.</li>
         </ul>
       </section>
 
