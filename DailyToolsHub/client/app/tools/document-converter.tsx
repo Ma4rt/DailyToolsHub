@@ -1,11 +1,11 @@
-﻿import axios from "axios";
-import { ArrowDown, ArrowUp, Download, FileImage, FileText, FileType, Repeat, Trash } from "lucide-react";
+﻿import { ArrowDown, ArrowUp, Download, FileImage, FileText, FileType, Repeat, Trash } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { FileDrop, PrivacyNote } from "../components/files";
 import { ChoiceCards, ErrorBox, SubmitButton, SuccessBox } from "../components/ui";
-import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, retryWhenServerWakes, saveBlob, wakeServer } from "../lib/api";
+import { saveBlob } from "../lib/api";
 import { isImageFile } from "../lib/image";
-import { baseName, formatBytes, imagesToPdf, pdfBlob, txtFileToPdf } from "../lib/pdf";
+import { baseName, docxFileToPdf, formatBytes, imagesToPdf, pdfBlob, txtFileToPdf } from "../lib/pdf";
+import { pdfFileToDocx } from "../lib/pdfjs";
 
 type Conversion = {
   value: string;
@@ -13,13 +13,12 @@ type Conversion = {
   accept: string;
   /** Confere a extensão/tipo antes de aceitar o arquivo */
   test: (f: File) => boolean;
-  out: string;
   multiple?: boolean;
   pick: string;
   hint: string;
   icon: ReactNode;
-  /** Conversão feita no navegador: o arquivo não sai do aparelho. Sem isso, vai para o servidor. */
-  local?: (files: File[], onProgress: (done: number) => void) => Promise<{ blob: Blob; name: string }>;
+  /** Faz a conversão no navegador (o arquivo não sai do aparelho). onStatus mostra o andamento no botão. */
+  convert: (files: File[], onStatus: (text: string) => void) => Promise<{ blob: Blob; name: string }>;
 };
 
 const iconButton =
@@ -33,43 +32,49 @@ const CONVERSIONS: Conversion[] = [
     label: "PDF para Word",
     accept: ".pdf,application/pdf",
     test: (f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf",
-    out: "docx",
     pick: "Escolher PDF",
     hint: "ou arraste o PDF para cá",
     icon: icon(FileText),
+    convert: async ([file], onStatus) => ({
+      blob: await pdfFileToDocx(file, (done, total) => total > 1 && onStatus(`Lendo página ${Math.min(done + 1, total)} de ${total}...`)),
+      name: `${baseName(file.name)}.docx`,
+    }),
   },
   {
     value: "docx-to-pdf",
     label: "Word para PDF",
     accept: ".docx",
     test: (f) => /\.docx$/i.test(f.name),
-    out: "pdf",
     pick: "Escolher arquivo do Word",
     hint: "ou arraste o .docx para cá",
     icon: icon(FileType),
+    convert: async ([file]) => ({ blob: pdfBlob(await docxFileToPdf(file)), name: `${baseName(file.name)}.pdf` }),
   },
   {
     value: "txt-to-pdf",
     label: "TXT para PDF",
     accept: ".txt,text/plain",
     test: (f) => /\.txt$/i.test(f.name) || f.type === "text/plain",
-    out: "pdf",
     pick: "Escolher arquivo .txt",
     hint: "ou arraste o arquivo de texto para cá",
     icon: icon(FileText),
-    local: async ([file]) => ({ blob: pdfBlob(await txtFileToPdf(file)), name: `${baseName(file.name)}.pdf` }),
+    convert: async ([file]) => ({ blob: pdfBlob(await txtFileToPdf(file)), name: `${baseName(file.name)}.pdf` }),
   },
   {
     value: "images-to-pdf",
     label: "Imagens para PDF",
     accept: "image/*,.heic,.heif",
     test: isImageFile,
-    out: "pdf",
     multiple: true,
     pick: "Escolher imagens",
     hint: "ou arraste as imagens para cá (cada uma vira uma página)",
     icon: icon(FileImage),
-    local: async (files, onProgress) => ({ blob: pdfBlob(await imagesToPdf(files, onProgress)), name: "imagens.pdf" }),
+    convert: async (files, onStatus) => ({
+      blob: pdfBlob(
+        await imagesToPdf(files, (done) => files.length > 1 && onStatus(`Processando ${Math.min(done + 1, files.length)} de ${files.length}...`)),
+      ),
+      name: "imagens.pdf",
+    }),
   },
 ];
 
@@ -77,10 +82,9 @@ export function DocumentConverter({ only }: { only?: string }) {
   const [selected, setSelected] = useState(only ?? CONVERSIONS[0].value);
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
-  const [waking, setWaking] = useState(false);
   const [download, setDownload] = useState<{ url: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
+  const [status, setStatus] = useState<string | null>(null);
   const conversion = CONVERSIONS.find((c) => c.value === selected)!;
 
   const clearDownload = () =>
@@ -89,9 +93,6 @@ export function DocumentConverter({ only }: { only?: string }) {
       return null;
     });
   useEffect(() => clearDownload, []);
-  useEffect(() => {
-    if (!conversion.local) wakeServer(API_URL);
-  }, [conversion]);
 
   const selectConversion = (value: string) => {
     setSelected(value);
@@ -127,34 +128,15 @@ export function DocumentConverter({ only }: { only?: string }) {
     setLoading(true);
     setError(null);
     clearDownload();
-    if (conversion.local) {
-      setProgress(0);
-      try {
-        const { blob, name } = await conversion.local(files, setProgress);
-        finish(blob, name);
-      } catch (err: any) {
-        setError(err?.message || "Não foi possível converter o arquivo.");
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-    const formData = new FormData();
-    if (conversion.multiple) files.forEach((file) => formData.append("files", file));
-    else formData.append("file", files[0]);
+    setStatus(conversion.multiple && files.length > 1 ? `Processando 1 de ${files.length}...` : null);
     try {
-      const res = await retryWhenServerWakes(
-        API_URL,
-        () => axios.post(`${API_URL}/convert/${selected}`, formData, { responseType: "blob" }),
-        () => setWaking(true),
-      );
-      const name = filenameFromDisposition(res.headers["content-disposition"], `arquivo_convertido.${conversion.out}`);
-      finish(new Blob([res.data], { type: String(res.headers["content-type"] ?? "") }), name);
+      const { blob, name } = await conversion.convert(files, setStatus);
+      finish(blob, name);
     } catch (err: any) {
-      setError(await getErrorMessage(err, "Não foi possível converter o arquivo. Tente de novo em instantes."));
+      setError(err?.message || "Não foi possível converter o arquivo.");
     } finally {
       setLoading(false);
-      setWaking(false);
+      setStatus(null);
     }
   };
 
@@ -201,13 +183,7 @@ export function DocumentConverter({ only }: { only?: string }) {
         </ul>
       )}
 
-      <SubmitButton loading={loading} loadingText={
-          waking
-            ? "Acordando o servidor (pode levar até 1 minuto)..."
-            : conversion.local && files.length > 1
-              ? `Processando ${Math.min(progress + 1, files.length)} de ${files.length}...`
-              : "Convertendo..."
-        } icon={<Repeat className="size-5" aria-hidden />}>
+      <SubmitButton loading={loading} loadingText={status ?? "Convertendo..."} icon={<Repeat className="size-5" aria-hidden />}>
         Converter {conversion.label.replace(/^.* para /, "para ")}
       </SubmitButton>
 
@@ -231,11 +207,7 @@ export function DocumentConverter({ only }: { only?: string }) {
         </SuccessBox>
       )}
 
-      {conversion.local ? (
-        <PrivacyNote />
-      ) : (
-        <PrivacyNote>O arquivo é enviado ao servidor só para a conversão e não fica guardado lá.</PrivacyNote>
-      )}
+      <PrivacyNote />
     </form>
   );
 }
