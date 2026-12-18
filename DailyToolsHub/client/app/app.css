@@ -16,6 +16,12 @@
   }
 }
 
+/* Resultado aparecendo: sobe um pouco e surge (animate-[result-in_...] nos cartões). */
+@keyframes result-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
 /*
  * Cores do site por função (fundo, superfície, texto, borda, destaque), cada uma com versão clara
  * e escura. Código novo usa só estas: bg-canvas, bg-surface, text-fg, text-muted, border-line, bg-accent...
@@ -34,6 +40,15 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
 }
 
 :root {
@@ -52,6 +67,15 @@
   --accent-text: oklch(0.488 0.243 264.4);
   --accent-soft: oklch(0.546 0.245 262.9 / 0.09);
   --hero-glow: oklch(0.7 0.17 255 / 0.22);
+  --success: oklch(0.5 0.13 155);
+  --success-soft: oklch(0.72 0.17 155 / 0.12);
+  --success-line: oklch(0.65 0.16 155 / 0.35);
+  --danger: oklch(0.53 0.2 27);
+  --danger-soft: oklch(0.64 0.22 25 / 0.09);
+  --danger-line: oklch(0.64 0.22 25 / 0.3);
+  --warning: oklch(0.53 0.12 65);
+  --warning-soft: oklch(0.77 0.17 75 / 0.14);
+  --warning-line: oklch(0.7 0.16 70 / 0.4);
 }
 
 .dark {
@@ -70,6 +94,15 @@
   --accent-text: oklch(0.76 0.13 254);
   --accent-soft: oklch(0.62 0.2 260 / 0.16);
   --hero-glow: oklch(0.55 0.2 262 / 0.28);
+  --success: oklch(0.82 0.15 155);
+  --success-soft: oklch(0.72 0.17 155 / 0.13);
+  --success-line: oklch(0.72 0.17 155 / 0.32);
+  --danger: oklch(0.79 0.12 22);
+  --danger-soft: oklch(0.64 0.22 25 / 0.14);
+  --danger-line: oklch(0.64 0.22 25 / 0.35);
+  --warning: oklch(0.86 0.13 85);
+  --warning-soft: oklch(0.77 0.17 75 / 0.13);
+  --warning-line: oklch(0.77 0.17 75 / 0.32);
 }
 
 html,
