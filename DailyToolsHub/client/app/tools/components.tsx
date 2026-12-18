@@ -8,6 +8,7 @@ import { DiasUteis } from "./dias-uteis";
 import { FipeLookup } from "./fipe";
 import { PixQrCode } from "./pix";
 import { ImageCompressor, ImageConverter, ImageResizer } from "./image-tools";
+import { VideoCompressor, VideoConverter, VideoToGif } from "./video-tools";
 import {
   BarcodeGenerator,
   CepConsult,
@@ -35,6 +36,9 @@ export const TOOL_COMPONENTS: Record<string, ComponentType> = {
   "heic-para-jpg": () => <ImageConverter heicPage />,
   "comprimir-imagem": ImageCompressor,
   "redimensionar-imagem": ImageResizer,
+  "converter-video": VideoConverter,
+  "comprimir-video": VideoCompressor,
+  "video-para-gif": VideoToGif,
   "extrair-audio-de-video": VideoToAudio,
   "baixar-video": VideoDownload,
   "calculadora-salario-liquido": SalarioLiquido,

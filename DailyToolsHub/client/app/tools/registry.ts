@@ -254,6 +254,74 @@ const ALL_TOOLS: ToolInfo[] = [
   },
   // ------------------------------------------------------------------ Vídeo
   {
+    slug: "converter-video",
+    category: "video",
+    icon: "🎬",
+    name: "Converter vídeo",
+    title: "Converter vídeo para MP4, WEBM ou MP3",
+    seoTitle: "Converter vídeo para MP4 grátis: MOV, AVI, MKV, WEBM",
+    description:
+      "Converta vídeos MOV, AVI, MKV e WEBM para MP4, WEBM ou MP3 direto no navegador. Grátis, sem cadastro e sem enviar o vídeo para nenhum servidor.",
+    keywords: "mov para mp4 mkv para mp4 avi para mp4 webm para mp4 mp4 para mp3 iphone hevc converter transformar formato video",
+    steps: [
+      "Escolha o vídeo (ou arraste para a área indicada)",
+      "Selecione o formato: MP4, WEBM ou MP3",
+      "Clique em Converter e aguarde: o vídeo é baixado assim que fica pronto",
+    ],
+    faq: [
+      { q: "Meu vídeo é enviado para algum servidor?", a: "Não. A conversão acontece no seu navegador; o vídeo não sai do seu computador ou celular." },
+      { q: "Por que a primeira conversão demora mais para começar?", a: "Na primeira vez o site baixa o conversor (cerca de 10 MB). Depois ele fica guardado no navegador e as próximas conversões começam na hora." },
+      { q: "Quanto tempo leva?", a: "Quando o vídeo já está em H.264 (comum em MKV e em muitos MOV), a conversão para MP4 só troca o formato do arquivo e termina em segundos, sem perder qualidade. Nos outros casos o vídeo é recodificado, o que leva mais ou menos o tempo do próprio vídeo num computador comum, e mais num celular." },
+      { q: "Converte vídeos do iPhone (HEVC)?", a: "Sim. Vídeos MOV em HEVC são convertidos para MP4 em H.264, que abre em qualquer aparelho, inclusive Windows e Android. Vídeos acima de Full HD são reduzidos para 1080p." },
+      { q: "Existe limite de tamanho?", a: "O limite é de 2 GB, por causa da memória do navegador. No celular, vídeos grandes podem falhar por falta de memória: prefira um computador." },
+    ],
+  },
+  {
+    slug: "comprimir-video",
+    category: "video",
+    icon: "🗜️",
+    name: "Comprimir vídeo",
+    title: "Comprimir vídeo: diminuir o tamanho em MB",
+    seoTitle: "Comprimir vídeo grátis: diminuir o tamanho para WhatsApp",
+    description:
+      "Diminua o tamanho de vídeos MP4, MOV e outros para enviar por WhatsApp ou e-mail. Escolha a compressão e a resolução. Grátis e sem enviar o vídeo.",
+    keywords: "diminuir reduzir tamanho video mb compactar comprimir mp4 mov whatsapp email enviar 720p 480p",
+    steps: [
+      "Escolha o vídeo",
+      "Ajuste a compressão e a resolução máxima (os padrões já funcionam bem)",
+      "Clique em Comprimir e veja quanto o vídeo diminuiu",
+    ],
+    faq: [
+      { q: "Meu vídeo é enviado para algum servidor?", a: "Não. A compressão acontece no seu navegador; o vídeo não sai do seu aparelho." },
+      { q: "Quanto o vídeo diminui?", a: "Depende do vídeo. Gravações de celular em 4K ou Full HD costumam diminuir muito ao irem para 720p. A ferramenta mostra o tamanho antes e depois." },
+      { q: "Qual opção devo escolher para o WhatsApp?", a: "Compressão Média em 720p: o vídeo fica leve e continua nítido na tela do celular." },
+      { q: "Por que demora?", a: "Comprimir exige recodificar o vídeo inteiro. Num computador comum leva mais ou menos o tempo do próprio vídeo; no celular, mais. Na primeira vez o site também baixa o conversor (cerca de 10 MB)." },
+      { q: "Em que formato o vídeo é salvo?", a: "Em MP4 (H.264 com áudio AAC), que abre em qualquer celular, computador e rede social." },
+    ],
+  },
+  {
+    slug: "video-para-gif",
+    category: "video",
+    icon: "🎞️",
+    name: "Vídeo para GIF",
+    title: "Transformar vídeo em GIF",
+    seoTitle: "Vídeo para GIF grátis: transformar MP4 em GIF",
+    description:
+      "Transforme um trecho de vídeo MP4, MOV ou WEBM em GIF animado. Escolha o início, a duração e o tamanho. Grátis e sem enviar o vídeo.",
+    keywords: "mp4 para gif video em gif animado fazer criar gif meme figurinha trecho",
+    steps: [
+      "Escolha o vídeo",
+      "Informe em que segundo o GIF começa, quantos segundos dura e a largura",
+      "Clique em Criar GIF e veja o resultado antes de baixar",
+    ],
+    faq: [
+      { q: "Meu vídeo é enviado para algum servidor?", a: "Não. O GIF é criado no seu navegador." },
+      { q: "Qual a duração máxima?", a: "20 segundos. GIF não comprime bem como vídeo, então trechos longos ficam pesados demais." },
+      { q: "Por que meu GIF ficou grande?", a: "GIF guarda cada quadro quase inteiro. Para diminuir, use um trecho mais curto, a largura de 320 ou 480 px e deixe a opção Mais fluido desmarcada." },
+      { q: "O GIF tem som?", a: "Não. O formato GIF não tem áudio." },
+    ],
+  },
+  {
     slug: "extrair-audio-de-video",
     category: "video",
     icon: "🎵",

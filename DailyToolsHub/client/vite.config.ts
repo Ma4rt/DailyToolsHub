@@ -5,4 +5,8 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
+  // O ffmpeg.wasm cria o próprio worker (new URL("./worker.js", import.meta.url)): não pode ser
+  // pré-empacotado pelo Vite no dev, e o worker precisa sair como módulo ES no build.
+  optimizeDeps: { exclude: ["@ffmpeg/ffmpeg"] },
+  worker: { format: "es" },
 });

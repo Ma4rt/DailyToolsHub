@@ -9,3 +9,4 @@
 
 # Build de produção
 /build/
+/public/ffmpeg/
