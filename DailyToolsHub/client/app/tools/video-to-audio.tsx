@@ -1,14 +1,15 @@
 import React, { useState } from "react";
 import axios from "axios";
+import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage } from "../lib/api";
 
-const API_URL = import.meta.env.VITE_API_FLASK_URL || "http://localhost:5000";
-
-export default function VideoConverter() {
+export function VideoToAudio() {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState<"upload" | "processing">("upload");
+  const [filename, setFilename] = useState("audio_extraido.mp3");
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -35,18 +36,8 @@ export default function VideoConverter() {
     const formData = new FormData();
     formData.append("file", file);
 
+    setPhase("upload");
     try {
-      // Simular progresso
-      const progressInterval = setInterval(() => {
-        setProgress(prev => {
-          if (prev >= 90) {
-            clearInterval(progressInterval);
-            return 90;
-          }
-          return prev + 10;
-        });
-      }, 500);
-
       const res = await axios.post(
         `${API_URL}/convert/video-to-audio`,
         formData,
@@ -56,18 +47,19 @@ export default function VideoConverter() {
             if (progressEvent.total) {
               const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
               setProgress(percentCompleted);
+              if (percentCompleted >= 100) setPhase("processing");
             }
           }
         }
       );
 
-      clearInterval(progressInterval);
       setProgress(100);
-      
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      setDownloadUrl(url);
+      setFilename(filenameFromDisposition(res.headers["content-disposition"], "audio_extraido.mp3"));
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      setDownloadUrl(URL.createObjectURL(new Blob([res.data], { type: "audio/mpeg" })));
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao converter vídeo.");
+      // BUG antigo: com responseType "blob" o JSON de erro chega como Blob e a mensagem se perdia
+      setError(await getErrorMessage(err, "Erro ao converter vídeo."));
       setProgress(0);
     } finally {
       setLoading(false);
@@ -75,20 +67,7 @@ export default function VideoConverter() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-              <span role="img" aria-label="video" className="text-4xl animate-pulse">🎬</span>
-              Conversor de Vídeo para Áudio
-            </h1>
-            <p className="text-lg text-gray-600">
-              Extraia o áudio de seus vídeos favoritos com facilidade
-            </p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-lg p-8">
+    <div>
             <form onSubmit={handleConversion} className="space-y-6">
               {/* Área de Upload */}
               <div className="border-2 border-dashed border-purple-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors">
@@ -121,12 +100,12 @@ export default function VideoConverter() {
               {loading && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm text-gray-600">
-                    <span>Convertendo vídeo...</span>
-                    <span>{progress}%</span>
+                    <span>{phase === "upload" ? "Enviando vídeo..." : "Extraindo áudio..."}</span>
+                    <span>{phase === "upload" ? `${progress}%` : ""}</span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-3">
                     <div 
-                      className="bg-purple-500 h-3 rounded-full transition-all duration-300 ease-out"
+                      className={`bg-purple-500 h-3 rounded-full transition-all duration-300 ease-out ${phase === "processing" ? "animate-pulse" : ""}`}
                       style={{ width: `${progress}%` }}
                     ></div>
                   </div>
@@ -176,7 +155,7 @@ export default function VideoConverter() {
                     </h3>
                     <a
                       href={downloadUrl}
-                      download="audio_extraido.mp3"
+                      download={filename}
                       className="inline-flex items-center gap-2 bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors"
                     >
                       <span className="text-xl">⬇️</span>
@@ -194,14 +173,11 @@ export default function VideoConverter() {
                 Dicas
               </h3>
               <ul className="text-sm text-blue-700 space-y-1">
-                <li>• Formatos suportados: MP4, AVI, MOV, MKV</li>
+                <li>• Formatos suportados: MP4, AVI, MOV, MKV, WEBM</li>
                 <li>• O áudio será extraído em formato MP3</li>
                 <li>• Arquivos grandes podem demorar mais para processar</li>
               </ul>
             </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
-} 
+}

@@ -1,12 +1,10 @@
 import React, { useState } from "react";
-import axios from "axios";
-
-const API_URL = import.meta.env.VITE_API_FLASK_URL || "http://localhost:5000";
+import { FLASK_API_URL as API_URL, filenameFromDisposition, saveBlob } from "../lib/api";
 
 const QUALITIES = [
-  { label: "Alta", value: "alta", icon: "⭐", resolution: "1080p Full HD" },
-  { label: "Média", value: "media", icon: "📺", resolution: "720p HD" },
-  { label: "Baixa", value: "baixa", icon: "📱", resolution: "480p/360p SD" },
+  { label: "Alta", value: "alta", icon: "⭐", resolution: "até 1080p Full HD" },
+  { label: "Média", value: "media", icon: "📺", resolution: "até 720p HD" },
+  { label: "Baixa", value: "baixa", icon: "📱", resolution: "até 480p (arquivo menor)" },
 ];
 
 const FORMATS = [
@@ -14,9 +12,9 @@ const FORMATS = [
   { label: "Áudio (MP3)", value: "audio", icon: "🎵" },
 ];
 
-export default function VideoDownload() {
+export function VideoDownload() {
   const [url, setUrl] = useState("");
-  const [quality, setQuality] = useState("highest");
+  const [quality, setQuality] = useState("alta");
   const [format, setFormat] = useState("video");
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -32,7 +30,7 @@ export default function VideoDownload() {
   const handleDownload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) {
-      setError("Digite uma URL do YouTube válida.");
+      setError("Cole o link do vídeo.");
       return;
     }
 
@@ -41,20 +39,25 @@ export default function VideoDownload() {
     setError(null);
 
     try {
-      const response = await fetch(`${API_URL}/download/video`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, tipo: format, qualidade: quality }),
-      });
+      let response: Response;
+      try {
+        response = await fetch(`${API_URL}/download/video`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url.trim(), tipo: format, qualidade: quality }),
+        });
+      } catch {
+        throw new Error("Não foi possível conectar ao servidor. Verifique se o backend está rodando.");
+      }
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || "Erro ao baixar vídeo/áudio. Verifique a URL.");
       }
       const contentLength = response.headers.get("content-length");
       const total = contentLength ? parseInt(contentLength, 10) : 0;
       let loaded = 0;
       const reader = response.body?.getReader();
-      const chunks = [];
+      const chunks: BlobPart[] = [];
       while (true) {
         const { done, value } = await reader!.read();
         if (done) break;
@@ -64,25 +67,12 @@ export default function VideoDownload() {
           setProgress(Math.round((loaded / total) * 100));
         }
       }
-      // Monta o blob
-      const blob = new Blob(chunks);
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download =
-        format === "audio"
-          ? `audio_${Date.now()}.mp3`
-          : `video_${Date.now()}.mp4`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(downloadUrl);
-      setVideoInfo({
-        title:
-          format === "audio"
-            ? "Áudio baixado com sucesso!"
-            : "Vídeo baixado com sucesso!",
-      });
+      const filename = filenameFromDisposition(
+        response.headers.get("content-disposition"),
+        format === "audio" ? `audio_${Date.now()}.mp3` : `video_${Date.now()}.mp4`
+      );
+      saveBlob(new Blob(chunks), filename);
+      setVideoInfo({ title: `Download concluído: ${filename}` });
     } catch (err: any) {
       setError(err.message || "Erro ao baixar vídeo/áudio. Verifique a URL.");
     } finally {
@@ -92,25 +82,12 @@ export default function VideoDownload() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-              <span role="img" aria-label="download" className="text-4xl animate-bounce">📥</span>
-              Download de Vídeos
-            </h1>
-            <p className="text-lg text-gray-600">
-              Baixe vídeos do YouTube em diferentes qualidades
-            </p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-lg p-8">
+    <div>
             <form onSubmit={handleDownload} className="space-y-6">
               {/* Campo URL */}
               <div>
                 <label htmlFor="youtube-url" className="block text-sm font-medium text-gray-700 mb-2">
-                  URL do YouTube
+                  Link do vídeo
                 </label>
                 <div className="relative">
                   <input
@@ -133,13 +110,13 @@ export default function VideoDownload() {
                   Formato do Download
                 </label>
                 <div className="flex justify-center">
-                  <div className="grid grid-cols-2 gap-10 mb-4">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-10 mb-4 w-full sm:w-auto">
                     {FORMATS.map((f) => (
                       <button
                         key={f.value}
                         type="button"
                         onClick={() => setFormat(f.value)}
-                        className={`p-2 w-[170px] rounded-lg border-2 transition-all duration-200 focus:outline-none flex items-center gap-2 justify-center text-base font-medium
+                        className={`p-2 w-full sm:w-[170px] rounded-lg border-2 transition-all duration-200 focus:outline-none flex items-center gap-2 justify-center text-base font-medium
                           ${format === f.value
                             ? "border-red-500 bg-red-50 text-red-700 scale-105 shadow-lg"
                             : "border-gray-200 bg-gray-50 text-gray-700 hover:border-red-300 hover:bg-red-25"}
@@ -198,7 +175,7 @@ export default function VideoDownload() {
                 ) : (
                   <>
                     <span className="text-xl">⬇️</span>
-                    Baixar Vídeo
+                    {format === "audio" ? "Baixar Áudio" : "Baixar Vídeo"}
                   </>
                 )}
               </button>
@@ -242,33 +219,16 @@ export default function VideoDownload() {
               )}
             </form>
 
-            {/* Instruções */}
-            <div className="mt-8 p-4 bg-blue-50 rounded-lg">
-              <h3 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
-                <span>📋</span>
-                Como usar
-              </h3>
-              <ol className="text-sm text-blue-700 space-y-1 list-decimal list-inside">
-                <li>Cole a URL do vídeo do YouTube no campo acima</li>
-                <li>Selecione o formato desejado</li>
-                <li>Clique em "Baixar Vídeo"</li>
-                <li>O arquivo será salvo automaticamente</li>
-              </ol>
-            </div>
-
             {/* Aviso Legal */}
             <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
               <div className="flex items-start gap-2 text-yellow-800">
                 <span className="text-lg">⚠️</span>
                 <div className="text-sm">
                   <strong>Aviso:</strong> Use apenas para vídeos que você tem permissão para baixar. 
-                  Respeite os direitos autorais e termos de uso do YouTube.
+                  Respeite os direitos autorais e os termos de uso de cada site.
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
-} 
+}

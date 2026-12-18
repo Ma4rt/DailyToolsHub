@@ -1,12 +1,16 @@
-django
-flask
+django>=5.2
+django-cors-headers
+flask>=3.0
+flask-cors
+gunicorn
+python-dotenv
 requests
 PyPDF2
+pikepdf
 python-docx
 reportlab
 Pillow
-moviepy
-pytube
+# moviepy 2.x removeu o módulo moviepy.editor usado no código
+moviepy<2
 qrcode
-django-cors-headers
-flask-cors
+yt-dlp

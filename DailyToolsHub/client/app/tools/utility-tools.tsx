@@ -1,25 +1,11 @@
 import React, { useState } from "react";
 import axios from "axios";
-
-const API_URL = import.meta.env.VITE_API_DJANGO_URL || "http://localhost:8000";
-
-const UTILITIES = [
-  { key: "cnpj", label: "Consulta CNPJ", icon: "🏢" },
-  { key: "faker", label: "Pessoa Fake", icon: "🕵️" },
-  { key: "geoip", label: "Consulta IP", icon: "🌎" },
-  { key: "fipe", label: "FIPE Marcas", icon: "🚗" },
-  { key: "qrcode", label: "QR Code", icon: "🔳" },
-  { key: "cep", label: "Consulta CEP", icon: "🏠" },
-  { key: "holidays", label: "Feriados", icon: "🎉" },
-  { key: "cpf", label: "Validação CPF", icon: "🧾" },
-  { key: "cnpjval", label: "Validação CNPJ", icon: "📄" },
-  { key: "currency", label: "Conversão Moeda", icon: "💱" },
-  { key: "number", label: "Número por Extenso", icon: "🔢" },
-  { key: "barcode", label: "Código de Barras", icon: "🏷️" },
-];
+import { DJANGO_API_URL as API_URL, getErrorMessage } from "../lib/api";
+import { QrCodeActions } from "../components/QrCodeActions";
+import { ResultTable } from "../components/ResultTable";
 
 // Componente para Consulta CNPJ
-function CnpjConsult() {
+export function CnpjConsult() {
   const [cnpj, setCnpj] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -42,7 +28,7 @@ function CnpjConsult() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao consultar CNPJ.");
+      setError(await getErrorMessage(err, "Erro ao consultar CNPJ."));
     } finally {
       setLoading(false);
     }
@@ -50,14 +36,6 @@ function CnpjConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🏢</span>
-          Consulta CNPJ
-        </h2>
-        <p className="text-gray-600">Digite o CNPJ para obter informações da empresa</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cnpj" className="block text-sm font-medium text-gray-700 mb-2">
@@ -107,16 +85,7 @@ function CnpjConsult() {
             <span className="text-xl">✅</span>
             Resultado da Consulta
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-green-800">{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <ResultTable data={result} />
         </div>
       )}
     </div>
@@ -124,7 +93,7 @@ function CnpjConsult() {
 }
 
 // Componente para Geração de Pessoa Fake
-function FakerGenerator() {
+export function FakerGenerator() {
   const [fields, setFields] = useState("name,cpf");
   const [locale, setLocale] = useState("pt_BR");
   const [loading, setLoading] = useState(false);
@@ -143,7 +112,7 @@ function FakerGenerator() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao gerar pessoa fake.");
+      setError(await getErrorMessage(err, "Erro ao gerar pessoa fake."));
     } finally {
       setLoading(false);
     }
@@ -156,14 +125,6 @@ function FakerGenerator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🕵️</span>
-          Gerador de Pessoa Fake
-        </h2>
-        <p className="text-gray-600">Gere dados fictícios para testes</p>
-      </div>
-
       {/* Presets rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Presets Rápidos</label>
@@ -260,16 +221,7 @@ function FakerGenerator() {
             <span className="text-xl">✅</span>
             Pessoa Gerada
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-green-800">{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <ResultTable data={result} />
         </div>
       )}
     </div>
@@ -277,7 +229,7 @@ function FakerGenerator() {
 }
 
 // Componente para Consulta IP
-function GeoIpConsult() {
+export function GeoIpConsult() {
   const [ip, setIp] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -300,7 +252,7 @@ function GeoIpConsult() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao consultar IP.");
+      setError(await getErrorMessage(err, "Erro ao consultar IP."));
     } finally {
       setLoading(false);
     }
@@ -318,7 +270,7 @@ function GeoIpConsult() {
       setResult(response.data);
       setIp("me");
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao obter seu IP.");
+      setError(await getErrorMessage(err, "Erro ao obter seu IP."));
     } finally {
       setLoading(false);
     }
@@ -326,14 +278,6 @@ function GeoIpConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🌎</span>
-          Consulta de IP
-        </h2>
-        <p className="text-gray-600">Obtenha informações geográficas de um endereço IP</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="ip" className="block text-sm font-medium text-gray-700 mb-2">
@@ -393,124 +337,7 @@ function GeoIpConsult() {
             <span className="text-xl">✅</span>
             Informações do IP
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-green-800">{String(value)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Componente para FIPE Marcas
-function FipeBrands() {
-  const [brandId, setBrandId] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!brandId.trim()) {
-      setError("Digite um ID de marca válido.");
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setResult(null);
-
-    try {
-      const response = await axios.get(`${API_URL}/api/fipe/brands/`, {
-        params: { id: brandId.trim() }
-      });
-      setResult(response.data);
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao consultar marca FIPE.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🚗</span>
-          Consulta FIPE - Marcas
-        </h2>
-        <p className="text-gray-600">Consulte informações de marcas de veículos</p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="brandId" className="block text-sm font-medium text-gray-700 mb-2">
-            ID da Marca
-          </label>
-          <input
-            type="text"
-            id="brandId"
-            value={brandId}
-            onChange={(e) => setBrandId(e.target.value)}
-            placeholder="1"
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors text-gray-900 bg-white"
-          />
-          <p className="text-xs text-gray-500 mt-1">
-            Digite o ID da marca (ex: 1 para Acura, 2 para Agrale, etc.)
-          </p>
-        </div>
-
-        <button
-          type="submit"
-          className="w-full flex items-center justify-center gap-2 bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 transition-all disabled:opacity-50"
-          disabled={loading}
-        >
-          {loading ? (
-            <>
-              <span className="animate-spin text-xl">🔄</span>
-              Consultando...
-            </>
-          ) : (
-            <>
-              <span className="text-xl">🔍</span>
-              Consultar Marca
-            </>
-          )}
-        </button>
-      </form>
-
-      {error && (
-        <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="flex items-center gap-2 text-red-700">
-            <span className="text-xl">❌</span>
-            <span>{error}</span>
-          </div>
-        </div>
-      )}
-
-      {result && (
-        <div className="mt-6 bg-green-50 border border-green-200 rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-green-800 mb-4 flex items-center gap-2">
-            <span className="text-xl">✅</span>
-            Informações da Marca
-          </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-green-800">{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <ResultTable data={result} />
         </div>
       )}
     </div>
@@ -518,10 +345,11 @@ function FipeBrands() {
 }
 
 // Componente para QR Code
-function QrCodeGenerator() {
+export function QrCodeGenerator() {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -534,15 +362,16 @@ function QrCodeGenerator() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setSvg(null);
 
     try {
       const response = await axios.get(`${API_URL}/api/qrcode/`, {
         params: { text: text.trim() }
       });
-      console.log("QR Code API response:", response.data);
       setResult(response.data.url || response.data.qrcode || response.data);
+      setSvg(typeof response.data.svg === "string" ? response.data.svg : null);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao gerar QR Code.");
+      setError(await getErrorMessage(err, "Erro ao gerar QR Code."));
     } finally {
       setLoading(false);
     }
@@ -554,14 +383,6 @@ function QrCodeGenerator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🔳</span>
-          Gerador de QR Code
-        </h2>
-        <p className="text-gray-600">Crie QR Codes para qualquer texto ou URL</p>
-      </div>
-
       {/* Textos rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Textos Rápidos</label>
@@ -656,6 +477,8 @@ function QrCodeGenerator() {
               Escaneie o QR Code com seu smartphone
             </p>
           </div>
+
+          {typeof result === "string" && <QrCodeActions png={result} svg={svg} fileName="qr-code" />}
         </div>
       )}
     </div>
@@ -663,7 +486,7 @@ function QrCodeGenerator() {
 }
 
 // Componente para Consulta CEP
-function CepConsult() {
+export function CepConsult() {
   const [cep, setCep] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -686,7 +509,7 @@ function CepConsult() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao consultar CEP.");
+      setError(await getErrorMessage(err, "Erro ao consultar CEP."));
     } finally {
       setLoading(false);
     }
@@ -694,14 +517,6 @@ function CepConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🏠</span>
-          Consulta CEP
-        </h2>
-        <p className="text-gray-600">Digite o CEP para obter informações do endereço</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cep" className="block text-sm font-medium text-gray-700 mb-2">
@@ -751,16 +566,7 @@ function CepConsult() {
             <span className="text-xl">✅</span>
             Endereço Encontrado
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-green-800">{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <ResultTable data={result} />
         </div>
       )}
     </div>
@@ -768,7 +574,7 @@ function CepConsult() {
 }
 
 // Componente para Feriados
-function HolidaysConsult() {
+export function HolidaysConsult() {
   const [year, setYear] = useState(new Date().getFullYear().toString());
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -791,7 +597,7 @@ function HolidaysConsult() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao consultar feriados.");
+      setError(await getErrorMessage(err, "Erro ao consultar feriados."));
     } finally {
       setLoading(false);
     }
@@ -799,14 +605,6 @@ function HolidaysConsult() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🎉</span>
-          Feriados Nacionais
-        </h2>
-        <p className="text-gray-600">Consulte os feriados de qualquer ano</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="year" className="block text-sm font-medium text-gray-700 mb-2">
@@ -859,19 +657,17 @@ function HolidaysConsult() {
             Feriados de {year}
           </h3>
           <div className="space-y-2 text-sm">
-            {Array.isArray(result) ? result.map((holiday, index) => (
-              <div key={index} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700">{holiday.name || holiday}</span>
-                <span className="text-green-800">{holiday.date || holiday}</span>
-              </div>
-            )) : Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
+            {Array.isArray(result) ? result.map((holiday: any, index: number) => (
+              <div key={index} className="flex justify-between gap-4 py-1 border-b border-green-100">
+                <span className="font-medium text-green-700">
+                  {holiday.name}
+                  {holiday.type === "facultativo" && <span className="ml-2 text-xs text-gray-500">(ponto facultativo)</span>}
                 </span>
-                <span className="text-green-800">{String(value)}</span>
+                <span className="text-green-800 whitespace-nowrap">
+                  {new Date(holiday.date + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })}
+                </span>
               </div>
-            ))}
+            )) : <ResultTable data={result} />}
           </div>
         </div>
       )}
@@ -880,7 +676,7 @@ function HolidaysConsult() {
 }
 
 // Componente para Validação CPF
-function CpfValidator() {
+export function CpfValidator() {
   const [cpf, setCpf] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -903,7 +699,7 @@ function CpfValidator() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao validar CPF.");
+      setError(await getErrorMessage(err, "Erro ao validar CPF."));
     } finally {
       setLoading(false);
     }
@@ -911,14 +707,6 @@ function CpfValidator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🧾</span>
-          Validação de CPF
-        </h2>
-        <p className="text-gray-600">Verifique se um CPF é válido</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cpf" className="block text-sm font-medium text-gray-700 mb-2">
@@ -968,16 +756,7 @@ function CpfValidator() {
             <span className="text-xl">{result.valid ? '✅' : '❌'}</span>
             {result.valid ? 'CPF Válido' : 'CPF Inválido'}
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-gray-100">
-                <span className={`font-medium capitalize ${result.valid ? 'text-green-700' : 'text-red-700'}`}>
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className={result.valid ? 'text-green-800' : 'text-red-800'}>{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <p className={`text-lg font-mono ${result.valid ? 'text-green-800' : 'text-red-800'}`}>{result.formatted}</p>
         </div>
       )}
     </div>
@@ -985,7 +764,7 @@ function CpfValidator() {
 }
 
 // Componente para Validação CNPJ
-function CnpjValidator() {
+export function CnpjValidator() {
   const [cnpj, setCnpj] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -1008,7 +787,7 @@ function CnpjValidator() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao validar CNPJ.");
+      setError(await getErrorMessage(err, "Erro ao validar CNPJ."));
     } finally {
       setLoading(false);
     }
@@ -1016,14 +795,6 @@ function CnpjValidator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">📄</span>
-          Validação de CNPJ
-        </h2>
-        <p className="text-gray-600">Verifique se um CNPJ é válido</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="cnpj" className="block text-sm font-medium text-gray-700 mb-2">
@@ -1073,16 +844,7 @@ function CnpjValidator() {
             <span className="text-xl">{result.valid ? '✅' : '❌'}</span>
             {result.valid ? 'CNPJ Válido' : 'CNPJ Inválido'}
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-gray-100">
-                <span className={`font-medium capitalize ${result.valid ? 'text-green-700' : 'text-red-700'}`}>
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className={result.valid ? 'text-green-800' : 'text-red-800'}>{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <p className={`text-lg font-mono ${result.valid ? 'text-green-800' : 'text-red-800'}`}>{result.formatted}</p>
         </div>
       )}
     </div>
@@ -1090,7 +852,7 @@ function CnpjValidator() {
 }
 
 // Componente para Conversão de Moeda
-function CurrencyConverter() {
+export function CurrencyConverter() {
   const [fromCurrency, setFromCurrency] = useState("BRL");
   const [toCurrency, setToCurrency] = useState("USD");
   const [amount, setAmount] = useState("");
@@ -1132,7 +894,7 @@ function CurrencyConverter() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao converter moeda.");
+      setError(await getErrorMessage(err, "Erro ao converter moeda."));
     } finally {
       setLoading(false);
     }
@@ -1145,14 +907,6 @@ function CurrencyConverter() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">💱</span>
-          Conversão de Moeda
-        </h2>
-        <p className="text-gray-600">Converta valores entre diferentes moedas</p>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <div>
@@ -1250,16 +1004,7 @@ function CurrencyConverter() {
             <span className="text-xl">✅</span>
             Resultado da Conversão
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-green-800">{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <ResultTable data={result} />
         </div>
       )}
     </div>
@@ -1267,7 +1012,7 @@ function CurrencyConverter() {
 }
 
 // Componente para Número por Extenso
-function NumberToText() {
+export function NumberToText() {
   const [number, setNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -1290,7 +1035,7 @@ function NumberToText() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao converter número.");
+      setError(await getErrorMessage(err, "Erro ao converter número."));
     } finally {
       setLoading(false);
     }
@@ -1302,14 +1047,6 @@ function NumberToText() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🔢</span>
-          Número por Extenso
-        </h2>
-        <p className="text-gray-600">Converta números em texto por extenso</p>
-      </div>
-
       {/* Números rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Números Rápidos</label>
@@ -1394,16 +1131,7 @@ function NumberToText() {
             <span className="text-xl">✅</span>
             Número por Extenso
           </h3>
-          <div className="space-y-2 text-sm">
-            {Object.entries(result).map(([key, value]) => (
-              <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                <span className="font-medium text-green-700 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-green-800">{String(value)}</span>
-              </div>
-            ))}
-          </div>
+          <ResultTable data={result} />
         </div>
       )}
     </div>
@@ -1411,9 +1139,19 @@ function NumberToText() {
 }
 
 // Componente para Código de Barras
-function BarcodeGenerator() {
+export function BarcodeGenerator() {
   const [text, setText] = useState("");
   const [format, setFormat] = useState("code128");
+  const hints: Record<string, string> = {
+    code128: "Aceita letras, números e símbolos.",
+    code39: "Letras maiúsculas, números e - . $ / + % espaço.",
+    ean13: "12 ou 13 dígitos (padrão de produtos no varejo).",
+    ean8: "7 ou 8 dígitos.",
+    upca: "11 ou 12 dígitos.",
+    upce: "6 a 8 dígitos.",
+    itf14: "13 ou 14 dígitos (caixas de embarque).",
+    databar: "Números (GS1 DataBar).",
+  };
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1449,7 +1187,7 @@ function BarcodeGenerator() {
       });
       setResult(response.data);
     } catch (err: any) {
-      setError(err.response?.data?.error || "Erro ao gerar código de barras.");
+      setError(await getErrorMessage(err, "Erro ao gerar código de barras."));
     } finally {
       setLoading(false);
     }
@@ -1461,14 +1199,6 @@ function BarcodeGenerator() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 flex items-center justify-center gap-2">
-          <span className="text-3xl">🏷️</span>
-          Gerador de Código de Barras
-        </h2>
-        <p className="text-gray-600">Gere códigos de barras em diferentes formatos</p>
-      </div>
-
       {/* Textos rápidos */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">Textos Rápidos</label>
@@ -1535,6 +1265,7 @@ function BarcodeGenerator() {
               </option>
             ))}
           </select>
+          <p className="text-xs text-gray-500 mt-1">{hints[format]}</p>
         </div>
 
         <button
@@ -1586,107 +1317,9 @@ function BarcodeGenerator() {
                 <p className="text-xs mt-1">Resposta: {JSON.stringify(result)}</p>
               </div>
             )}
-            <div className="space-y-2 text-sm">
-              {Object.entries(result).map(([key, value]) => (
-                key !== 'image_base64' && key !== 'content_type' && (
-                  <div key={key} className="flex justify-between py-1 border-b border-green-100">
-                    <span className="font-medium text-green-700 capitalize">
-                      {key.replace(/_/g, " ")}:
-                    </span>
-                    <span className="text-green-800">{String(value)}</span>
-                  </div>
-                )
-              ))}
-            </div>
           </div>
         </div>
       )}
     </div>
   );
 }
-
-function UtilityPlaceholder({ label, icon }: { label: string; icon: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center w-full h-full">
-      <span className="text-5xl mb-4 animate-bounce">{icon}</span>
-      <h2 className="text-xl font-semibold text-gray-700 mb-2">{label}</h2>
-      <p className="text-gray-400">Funcionalidade em construção.</p>
-    </div>
-  );
-}
-
-export default function Utilities() {
-  const [selected, setSelected] = useState(UTILITIES[0].key);
-  const selectedUtility = UTILITIES.find(u => u.key === selected);
-
-  const renderSelectedUtility = () => {
-    switch (selected) {
-      case "cnpj":
-        return <CnpjConsult />;
-      case "faker":
-        return <FakerGenerator />;
-      case "geoip":
-        return <GeoIpConsult />;
-      case "fipe":
-        return <FipeBrands />;
-      case "qrcode":
-        return <QrCodeGenerator />;
-      case "cep":
-        return <CepConsult />;
-      case "holidays":
-        return <HolidaysConsult />;
-      case "cpf":
-        return <CpfValidator />;
-      case "cnpjval":
-        return <CnpjValidator />;
-      case "currency":
-        return <CurrencyConverter />;
-      case "number":
-        return <NumberToText />;
-      case "barcode":
-        return <BarcodeGenerator />;
-      default:
-        return selectedUtility ? (
-          <UtilityPlaceholder label={selectedUtility.label} icon={selectedUtility.icon} />
-        ) : (
-          <span className="text-2xl text-gray-400">Selecione uma utilidade acima para começar.</span>
-        );
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-            <span role="img" aria-label="tools" className="text-4xl animate-spin">🧰</span>
-            Utilidades
-          </h1>
-          <p className="text-lg text-gray-600">
-            Ferramentas rápidas: CNPJ, CEP, QR Code, FIPE, CPF, moedas e mais!
-          </p>
-        </div>
-
-        {/* Navegação de utilidades */}
-        <div className="flex flex-wrap justify-center gap-2 mb-8">
-          {UTILITIES.map((util) => (
-            <button
-              key={util.key}
-              onClick={() => setSelected(util.key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-200 focus:outline-none text-lg font-medium shadow-sm ${selected === util.key ? "bg-green-500 text-white border-green-600 scale-105" : "bg-white text-gray-700 border-gray-300 hover:bg-green-100"}`}
-              aria-pressed={selected === util.key}
-            >
-              <span className="text-xl transition-transform duration-200" style={{ transform: selected === util.key ? "scale(1.3) rotate(-10deg)" : "none" }}>{util.icon}</span>
-              {util.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Área de utilidade selecionada */}
-        <div className="bg-white rounded-lg shadow-lg p-8 min-h-[300px] flex items-center justify-center">
-          {renderSelectedUtility()}
-        </div>
-      </div>
-    </div>
-  );
-} 

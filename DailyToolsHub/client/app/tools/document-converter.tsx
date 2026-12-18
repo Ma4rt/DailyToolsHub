@@ -1,21 +1,30 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import axios from "axios";
+import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, saveBlob } from "../lib/api";
 
 const CONVERSIONS = [
-  { label: "PDF → DOCX", value: "pdf-to-docx", icon: "📄➡️📝" },
-  { label: "DOCX → PDF", value: "docx-to-pdf", icon: "📝➡️📄" },
-  { label: "TXT → PDF", value: "txt-to-pdf", icon: "📃➡️📄" },
-  { label: "Imagens → PDF", value: "images-to-pdf", icon: "🖼️➡️📄" },
+  { label: "PDF → DOCX", value: "pdf-to-docx", icon: "📄➡️📝", accept: ".pdf,application/pdf", out: "docx" },
+  { label: "DOCX → PDF", value: "docx-to-pdf", icon: "📝➡️📄", accept: ".docx", out: "pdf" },
+  { label: "TXT → PDF", value: "txt-to-pdf", icon: "📃➡️📄", accept: ".txt,text/plain", out: "pdf" },
+  { label: "Imagens → PDF", value: "images-to-pdf", icon: "🖼️➡️📄", accept: "image/*", out: "pdf" },
 ];
 
-const API_URL = import.meta.env.VITE_API_FLASK_URL || "http://localhost:5000";
-
-export default function Converter() {
-  const [selected, setSelected] = useState(CONVERSIONS[0].value);
+export function DocumentConverter({ only }: { only?: string }) {
+  const [selected, setSelected] = useState(only ?? CONVERSIONS[0].value);
   const [files, setFiles] = useState<FileList | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filename, setFilename] = useState("");
+  const conversion = CONVERSIONS.find((c) => c.value === selected)!;
+
+  // BUG antigo: ao trocar o tipo de conversão o arquivo anterior continuava selecionado
+  const selectConversion = (value: string) => {
+    setSelected(value);
+    setFiles(null);
+    setDownloadUrl(null);
+    setError(null);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFiles(e.target.files);
@@ -44,68 +53,24 @@ export default function Converter() {
         formData,
         { responseType: "blob" }
       );
-      // Tenta obter o nome sugerido pelo backend
-      let filename = "arquivo_convertido.pdf";
-      if (selected === "pdf-to-docx") {
-        filename = "arquivo_convertido.docx";
-      }
-      const disposition = res.headers["content-disposition"];
-      if (disposition && disposition.indexOf("filename=") !== -1) {
-        const match = disposition.match(/filename="?([^";]+)"?/);
-        if (match && match[1]) filename = match[1];
-      }
-      // Define o tipo MIME correto
-      let mimeType = "application/pdf";
-      if (selected === "pdf-to-docx") {
-        mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-      }
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: mimeType }));
-      // Cria o link e faz o download automático
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setDownloadUrl(url); // opcional, caso queira mostrar o link
+      const name = filenameFromDisposition(res.headers["content-disposition"], `arquivo_convertido.${conversion.out}`);
+      const blob = new Blob([res.data], { type: String(res.headers["content-type"] ?? "") });
+      saveBlob(blob, name);
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      setDownloadUrl(URL.createObjectURL(blob));
+      setFilename(name);
     } catch (err: any) {
-      // Tenta extrair mensagem de erro do blob
-      if (err.response && err.response.data) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const json = JSON.parse(reader.result as string);
-            setError(json.error || "Erro ao converter arquivo.");
-          } catch {
-            setError("Erro ao converter arquivo.");
-          }
-        };
-        reader.readAsText(err.response.data);
-      } else {
-        setError("Erro ao converter arquivo.");
-      }
+      setError(await getErrorMessage(err, "Erro ao converter arquivo."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4 flex items-center justify-center gap-3">
-              <span role="img" aria-label="converter" className="text-4xl animate-spin">🔄</span>
-              Conversor de Documentos
-            </h1>
-            <p className="text-lg text-gray-600">
-              Converta PDF, DOCX, TXT e imagens em outros formatos facilmente
-            </p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-lg p-8">
+    <div>
             <form onSubmit={handleConversion} className="space-y-6">
               {/* Seleção de Conversão */}
+              {!only && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-3">
                   Tipo de Conversão
@@ -120,7 +85,7 @@ export default function Converter() {
                           ? "border-blue-500 bg-blue-50 text-blue-700 scale-105 shadow-lg"
                           : "border-gray-200 bg-gray-50 text-gray-700 hover:border-blue-300 hover:bg-blue-25"
                       }`}
-                      onClick={() => setSelected(conv.value)}
+                      onClick={() => selectConversion(conv.value)}
                       aria-pressed={selected === conv.value}
                     >
                       <span className="text-2xl">{conv.icon}</span>
@@ -129,6 +94,7 @@ export default function Converter() {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Upload de Arquivo */}
               <div>
@@ -136,9 +102,10 @@ export default function Converter() {
                   Selecione o arquivo
                 </label>
                 <input
+                  key={selected}
                   type="file"
                   multiple={selected === "images-to-pdf"}
-                  accept={selected === "images-to-pdf" ? "image/*" : undefined}
+                  accept={conversion.accept}
                   onChange={handleFileChange}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-gray-900 bg-white"
                 />
@@ -183,7 +150,7 @@ export default function Converter() {
                     </h3>
                     <a
                       href={downloadUrl}
-                      download
+                      download={filename}
                       className="inline-flex items-center gap-2 bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors"
                     >
                       <span className="text-xl">⬇️</span>
@@ -193,23 +160,6 @@ export default function Converter() {
                 </div>
               )}
             </form>
-
-            {/* Instruções */}
-            <div className="mt-8 p-4 bg-blue-50 rounded-lg">
-              <h3 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
-                <span>📋</span>
-                Como usar
-              </h3>
-              <ol className="text-sm text-blue-700 space-y-1 list-decimal list-inside">
-                <li>Escolha o tipo de conversão desejado</li>
-                <li>Selecione o(s) arquivo(s) para converter</li>
-                <li>Clique em "Converter"</li>
-                <li>Baixe o arquivo convertido</li>
-              </ol>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
-} 
+}
