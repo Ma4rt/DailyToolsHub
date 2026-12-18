@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import {
   fitWithin,
   formatOf,
+  isHeicBytes,
   isImageFile,
   limitPixels,
+  looksLikeHeic,
   MAX_PIXELS,
   outputName,
   resizeDims,
@@ -62,4 +64,15 @@ test("variação de tamanho em porcentagem", () => {
   assert.equal(sizeChange(1000, 250), -75);
   assert.equal(sizeChange(1000, 1100), 10);
   assert.equal(sizeChange(0, 10), 0);
+});
+
+test("reconhece HEIC pelo nome, pelo tipo e pelo conteúdo", () => {
+  const head = (brand: string) => new Uint8Array([0, 0, 0, 24, ...Array.from("ftyp" + brand, (c) => c.charCodeAt(0))]);
+  assert.equal(isHeicBytes(head("heic")), true);
+  assert.equal(isHeicBytes(head("mif1")), true);
+  assert.equal(isHeicBytes(head("isom")), false); // MP4
+  assert.equal(isHeicBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), false); // JPG
+  assert.equal(looksLikeHeic({ type: "", name: "IMG_1234.HEIC" }), true);
+  assert.equal(looksLikeHeic({ type: "image/heif", name: "foto" }), true);
+  assert.equal(looksLikeHeic({ type: "image/jpeg", name: "foto.jpg" }), false);
 });

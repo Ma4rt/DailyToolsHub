@@ -9,6 +9,7 @@ import {
   formatOf,
   hasTransparencyBrowser,
   isImageFile,
+  looksLikeHeic,
   outputName,
   renderImageBrowser,
   resizeDims,
@@ -300,7 +301,7 @@ async function withImage<T>(file: File, fn: (img: Awaited<ReturnType<typeof deco
 
 // ---------------------------------------------------------------------------- Converter
 
-export function ImageConverter() {
+export function ImageConverter({ heicPage = false }: { heicPage?: boolean }) {
   const webpOk = useWebpSupport();
   const [format, setFormat] = useState<OutputFormat>("jpeg");
   const [quality, setQuality] = useState(90);
@@ -320,6 +321,12 @@ export function ImageConverter() {
 
   const options = (
     <div className="space-y-4">
+      {heicPage && (
+        <p className="text-sm text-gray-600 bg-blue-50 border border-blue-100 rounded-lg p-3">
+          📱 Escolha as fotos .HEIC do iPhone. Na primeira conversão o site carrega o leitor de HEIC (cerca de 0,7 MB); as
+          próximas são mais rápidas.
+        </p>
+      )}
       <fieldset>
         <legend className="block text-sm font-medium text-gray-700 mb-2">Converter para</legend>
         <div className="grid grid-cols-3 gap-2">
@@ -403,7 +410,8 @@ export function ImageCompressor() {
       }
       const dims = fitWithin(img.width, img.height, maxSide, maxSide);
       const r = await renderImageBrowser(img, { format, quality: quality / 100, ...dims });
-      if (r.blob.size >= file.size) {
+      // Só mantém o original quando ele já é JPG/PNG/WEBP (HEIC, GIF etc. sempre são convertidos)
+      if (input && r.blob.size >= file.size) {
         return {
           blob: file,
           name: file.name,
@@ -483,7 +491,7 @@ export function ImageResizer() {
   const process = (file: File) =>
     withImage(file, async (img) => {
       const dims = resizeDims(img.width, img.height, spec());
-      const format = formatOf(file) ?? "png";
+      const format = formatOf(file) ?? (looksLikeHeic(file) ? "jpeg" : "png");
       const r = await renderImageBrowser(img, { format, quality: 0.92, ...dims });
       return {
         blob: r.blob,

@@ -31,6 +31,20 @@ export function formatOf(file: { type: string; name: string }): OutputFormat | n
   return null;
 }
 
+/** Marcas de arquivo HEIF/HEIC (bytes 4 a 11: "ftyp" + marca). Fotos do iPhone usam "heic". */
+const HEIF_BRANDS = ["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"];
+
+/** Confere pelo conteúdo se é HEIC/HEIF (há arquivos com extensão errada). */
+export function isHeicBytes(head: Uint8Array) {
+  if (head.length < 12) return false;
+  const text = String.fromCharCode(...head.subarray(4, 12));
+  return text.startsWith("ftyp") && HEIF_BRANDS.includes(text.slice(4));
+}
+
+export function looksLikeHeic(file: { type: string; name: string }) {
+  return /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+}
+
 /** "foto.final.PNG" + "jpg" + "-comprimida" => "foto.final-comprimida.jpg" */
 export function outputName(name: string, ext: string, suffix = "") {
   const base = name.replace(/\.[^./\\]+$/, "") || "imagem";
@@ -90,8 +104,20 @@ export function sizeChange(before: number, after: number) {
 
 type Decoded = { source: CanvasImageSource; width: number; height: number; close: () => void };
 
-/** Abre a imagem respeitando a rotação gravada pela câmera (EXIF). */
+/** Abre a imagem respeitando a rotação gravada pela câmera (EXIF). HEIC usa o leitor libheif se o navegador não abrir. */
 export async function decodeImageBrowser(file: File): Promise<Decoded> {
+  const heic = looksLikeHeic(file) || isHeicBytes(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+  if (heic) {
+    try {
+      return await decodeNative(file); // o Safari abre HEIC sozinho, e mais rápido
+    } catch {
+      return decodeHeicBrowser(file);
+    }
+  }
+  return decodeNative(file);
+}
+
+async function decodeNative(file: File): Promise<Decoded> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
@@ -112,6 +138,54 @@ export async function decodeImageBrowser(file: File): Promise<Decoded> {
     } finally {
       setTimeout(() => URL.revokeObjectURL(url), 0);
     }
+  }
+}
+
+type LibHeif = { HeifDecoder: new () => { decode(data: Uint8Array): HeifImage[] } };
+type HeifImage = {
+  get_width(): number;
+  get_height(): number;
+  is_primary(): boolean;
+  display(target: ImageData, done: (result: ImageData | null) => void): void;
+  free(): void;
+};
+let libheif: Promise<LibHeif> | null = null;
+
+/** Carrega o leitor de HEIC (libheif em WebAssembly, ~0,7 MB) só quando aparece a primeira foto HEIC. */
+export function loadHeifBrowser() {
+  libheif ??= import("libheif-js/libheif-wasm/libheif-bundle.mjs")
+    .then(async (mod: any) => (await mod.default()) as LibHeif)
+    .catch((err) => {
+      libheif = null;
+      throw err;
+    });
+  return libheif;
+}
+
+async function decodeHeicBrowser(file: File): Promise<Decoded> {
+  let lib: LibHeif;
+  try {
+    lib = await loadHeifBrowser();
+  } catch {
+    throw new Error("Não foi possível carregar o leitor de HEIC. Confira a internet e tente de novo.");
+  }
+  const images = new lib.HeifDecoder().decode(new Uint8Array(await file.arrayBuffer()));
+  if (!images.length) throw new Error(`"${file.name}" não é uma imagem HEIC válida ou está corrompida.`);
+  const image = images.find((i) => i.is_primary()) ?? images[0];
+  try {
+    const width = image.get_width();
+    const height = image.get_height();
+    const limit = limitPixels(width, height, MAX_PIXELS * 4);
+    if (limit.limited) throw new Error(`"${file.name}" é grande demais para converter no navegador.`);
+    const { canvas, ctx } = makeCanvas(width, height);
+    const target = ctx.createImageData(width, height);
+    const pixels = await new Promise<ImageData>((resolve, reject) =>
+      image.display(target, (result) => (result ? resolve(result) : reject(new Error(`Não foi possível ler "${file.name}".`)))),
+    );
+    ctx.putImageData(pixels, 0, 0);
+    return { source: canvas, width, height, close: () => {} };
+  } finally {
+    images.forEach((i) => i.free());
   }
 }
 

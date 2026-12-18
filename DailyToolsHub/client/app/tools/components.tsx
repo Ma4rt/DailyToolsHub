@@ -32,6 +32,7 @@ export const TOOL_COMPONENTS: Record<string, ComponentType> = {
   "txt-para-pdf": () => <DocumentConverter only="txt-to-pdf" />,
   "imagens-para-pdf": () => <DocumentConverter only="images-to-pdf" />,
   "converter-imagem": ImageConverter,
+  "heic-para-jpg": () => <ImageConverter heicPage />,
   "comprimir-imagem": ImageCompressor,
   "redimensionar-imagem": ImageResizer,
   "extrair-audio-de-video": VideoToAudio,
