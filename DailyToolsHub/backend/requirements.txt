@@ -10,7 +10,7 @@ pikepdf
 python-docx
 reportlab
 Pillow
-# moviepy 2.x removeu o módulo moviepy.editor usado no código
-moviepy<2
+# ffmpeg usado pelo yt-dlp quando o servidor não tem um instalado
+imageio-ffmpeg
 qrcode
 yt-dlp

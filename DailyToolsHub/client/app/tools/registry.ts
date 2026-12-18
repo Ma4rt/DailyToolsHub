@@ -328,12 +328,21 @@ const ALL_TOOLS: ToolInfo[] = [
     name: "Extrair áudio de vídeo",
     title: "Extrair áudio de vídeo (MP4 para MP3)",
     seoTitle: "Extrair áudio de vídeo: converter MP4 para MP3 grátis",
-    description: "Extraia o áudio de vídeos MP4, MOV, AVI, MKV ou WEBM e baixe em MP3. Grátis e sem cadastro.",
-    keywords: "mp4 mp3 converter video em musica audio som",
+    description:
+      "Extraia o áudio de vídeos MP4, MOV, MKV, AVI ou WEBM em MP3, M4A, WAV ou OGG, inteiro ou só um trecho. Grátis, sem cadastro e sem enviar o vídeo.",
+    keywords: "mp4 mp3 m4a wav ogg converter video em musica audio som trecho cortar toque celular aula podcast",
+    steps: [
+      "Escolha o vídeo ou arraste para a área indicada",
+      "Escolha o formato (MP3 serve para quase tudo) e, se quiser, marque Extrair só um trecho",
+      "Clique em Extrair áudio, ouça o resultado e baixe",
+    ],
     faq: [
-      { q: "Quais formatos de vídeo são aceitos?", a: "MP4, MOV, AVI, MKV, WEBM, M4V e 3GP." },
-      { q: "Existe limite de tamanho?", a: "Sim, para manter o serviço gratuito há um limite de tamanho por arquivo. Vídeos longos também demoram mais para processar." },
-      { q: "Meu vídeo fica salvo no servidor?", a: "Não. O vídeo é apagado assim que o áudio é extraído." },
+      { q: "Meu vídeo é enviado para algum servidor?", a: "Não. O áudio é extraído no seu navegador e o vídeo não sai do seu aparelho." },
+      { q: "Quais formatos de vídeo são aceitos?", a: "MP4, MOV (inclusive do iPhone), MKV, AVI, WEBM, M4V, 3GP e outros formatos comuns." },
+      { q: "Qual formato de áudio escolher?", a: "MP3 toca em qualquer lugar. M4A é o padrão do iPhone e, em vídeos de celular, copia o som original sem perda. WAV não tem compressão e serve para edição. OGG gera arquivos pequenos com ótima qualidade." },
+      { q: "Qual qualidade de MP3 usar?", a: "128 kbps basta para voz, como aulas e podcasts. Para música, use 192 kbps. 320 kbps é a qualidade máxima do MP3, com arquivo maior." },
+      { q: "Dá para pegar só uma parte do áudio?", a: "Sim. Marque Extrair só um trecho e informe o início e o fim em minutos:segundos, por exemplo de 1:30 a 2:15. Serve para fazer toque de celular, por exemplo." },
+      { q: "Existe limite de tamanho?", a: "O limite é de 2 GB por vídeo, por causa da memória do navegador. Vídeos grandes funcionam melhor no computador do que no celular." },
     ],
   },
   {

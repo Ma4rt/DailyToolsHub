@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import { DocumentConverter } from "./document-converter";
-import { VideoToAudio } from "./video-to-audio";
 import { CompressPdf, MergePdf, SplitPdf } from "./pdf-tools";
 import { VideoDownload } from "./video-download";
 import { DecimoTerceiro, Ferias, Rescisao, SalarioLiquido } from "./clt-tools";
@@ -8,7 +7,7 @@ import { DiasUteis } from "./dias-uteis";
 import { FipeLookup } from "./fipe";
 import { PixQrCode } from "./pix";
 import { ImageCompressor, ImageConverter, ImageResizer } from "./image-tools";
-import { VideoCompressor, VideoConverter, VideoToGif } from "./video-tools";
+import { VideoCompressor, VideoConverter, VideoToAudio, VideoToGif } from "./video-tools";
 import {
   BarcodeGenerator,
   CepConsult,
