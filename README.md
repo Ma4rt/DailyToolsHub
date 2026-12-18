@@ -4,7 +4,7 @@ DailyToolsHub é uma plataforma de utilidades online que oferece:
 - Conversão de arquivos (PDF, DOCX, TXT, imagens, vídeo para áudio)
 - Download de vídeos (YouTube, Instagram, TikTok e outros sites suportados pelo yt-dlp) ou só o áudio
 - PDF no navegador: juntar e dividir; comprimir no servidor
-- Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip)
+- Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip); HEIC do iPhone para JPG
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
 - Gerador de QR Code e de QR Code Pix (com download e impressão)
 - Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
@@ -136,7 +136,7 @@ contagem de dias úteis com os feriados nacionais.
 - Conversão de vídeo para áudio
 - Download de vídeos (até 1080p, 720p ou 480p) ou só o áudio em MP3
 - PDF no navegador: juntar e dividir; comprimir no servidor
-- Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip)
+- Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip); HEIC do iPhone para JPG
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
 - Gerador de QR Code e de QR Code Pix (com download e impressão)
 - Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
@@ -157,6 +157,8 @@ tailwindcss
 axios
 react-router
 ```
+
+- `libheif-js` (LGPL-3.0): leitor de HEIC em WebAssembly. Fica num arquivo separado (`assets/libheif-bundle-*.js`), sem modificações, e só é baixado quando alguém converte uma foto HEIC.
 
 ## Observações para Deploy
 - O backend Flask **não é compatível com Vercel**. Use Render, Railway, Heroku, Fly.io, etc.
