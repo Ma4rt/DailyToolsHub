@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "./legacy-dark.css";
 
 /* Modo escuro pela classe "dark" no <html>, aplicada antes da página aparecer (ver lib/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -20,6 +19,12 @@
 @keyframes result-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
+}
+
+/* Barra de progresso sem porcentagem conhecida: um trecho que vai e volta. */
+@keyframes indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
 }
 
 /*

@@ -1,10 +1,14 @@
-import { CircleAlert, Loader2 } from "lucide-react";
+import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Peças de formulário e resultado usadas pelas calculadoras, consultas e geradores. */
 
 export const inputClass =
   "w-full rounded-lg border border-line-strong bg-surface px-4 py-3 text-fg placeholder:text-subtle transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60";
+
+/** Botão principal (o mesmo do SubmitButton), para botões que não enviam formulário. */
+export const primaryButton =
+  "flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 font-medium text-accent-fg shadow-sm transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60";
 
 export const secondaryButton =
   "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:opacity-50";
@@ -80,7 +84,7 @@ export function SubmitButton({
       type="submit"
       disabled={disabled || loading}
       aria-busy={loading}
-      className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 font-medium text-accent-fg shadow-sm transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60"
+      className={primaryButton}
     >
       {loading ? (
         <>
@@ -94,6 +98,21 @@ export function SubmitButton({
         </>
       )}
     </button>
+  );
+}
+
+/** Conteúdo de um botão principal comum: giro + texto enquanto trabalha, ícone + texto parado. */
+export function Busy({ busy, busyText, icon, children }: { busy: boolean; busyText: ReactNode; icon?: ReactNode; children: ReactNode }) {
+  return busy ? (
+    <>
+      <Loader2 className="size-5 animate-spin" aria-hidden />
+      {busyText}
+    </>
+  ) : (
+    <>
+      {icon}
+      {children}
+    </>
   );
 }
 
@@ -131,12 +150,74 @@ export function Chips<T extends string>({
   );
 }
 
+const CHOICE_COLUMNS = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "grid-cols-2 sm:grid-cols-4" } as const;
+
+/** Opções em cartões (um só escolhido), como botões de rádio. */
+export function ChoiceCards<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  columns = 2,
+}: {
+  label: string;
+  options: { value: T; title: ReactNode; hint?: ReactNode; icon?: ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+  columns?: keyof typeof CHOICE_COLUMNS;
+}) {
+  return (
+    <div className={`grid grid-cols-1 gap-3 ${CHOICE_COLUMNS[columns]}`} role="radiogroup" aria-label={label}>
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.value)}
+            className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+              on ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-line bg-surface hover:border-line-strong hover:bg-surface-2/60"
+            }`}
+          >
+            {o.icon && <span className={`mt-0.5 shrink-0 ${on ? "text-accent-text" : "text-subtle"}`} aria-hidden>{o.icon}</span>}
+            <span className="min-w-0">
+              <span className="block font-semibold text-fg">{o.title}</span>
+              {o.hint && <span className="mt-0.5 block text-sm text-muted">{o.hint}</span>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ErrorBox({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <div role="alert" className="mt-4 flex gap-2.5 rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger">
       <CircleAlert className="mt-px size-5 shrink-0" aria-hidden />
       <span>{message}</span>
+    </div>
+  );
+}
+
+export function SuccessBox({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" className="flex gap-2.5 rounded-xl border border-success-line bg-success-soft p-4 text-sm text-success motion-safe:animate-[result-in_0.25s_ease-out]">
+      <CircleCheck className="mt-px size-5 shrink-0" aria-hidden />
+      <span className="min-w-0">{children}</span>
+    </div>
+  );
+}
+
+/** Aviso em amarelo (algo a conferir, mas que não impede de continuar). */
+export function WarningBox({ children }: { children: ReactNode }) {
+  return (
+    <div role="note" className="flex gap-2.5 rounded-xl border border-warning-line bg-warning-soft p-4 text-sm text-warning">
+      <CircleAlert className="mt-px size-5 shrink-0" aria-hidden />
+      <span className="min-w-0">{children}</span>
     </div>
   );
 }

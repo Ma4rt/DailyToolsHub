@@ -1,15 +1,18 @@
-import React, { useState } from "react";
+import { AudioLines, Download, Film, Link as LinkIcon } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ProgressBar } from "../components/files";
+import { ChoiceCards, ErrorBox, Field, inputClass, SubmitButton, SuccessBox, WarningBox } from "../components/ui";
 import { FLASK_API_URL as API_URL, filenameFromDisposition, saveBlob } from "../lib/api";
 
 const QUALITIES = [
-  { label: "Alta", value: "alta", icon: "⭐", resolution: "até 1080p Full HD" },
-  { label: "Média", value: "media", icon: "📺", resolution: "até 720p HD" },
-  { label: "Baixa", value: "baixa", icon: "📱", resolution: "até 480p (arquivo menor)" },
+  { value: "alta", title: "Alta", hint: "até 1080p Full HD" },
+  { value: "media", title: "Média", hint: "até 720p HD" },
+  { value: "baixa", title: "Baixa", hint: "até 480p (arquivo menor)" },
 ];
 
 const FORMATS = [
-  { label: "Vídeo (MP4)", value: "video", icon: "🎬" },
-  { label: "Áudio (MP3)", value: "audio", icon: "🎵" },
+  { value: "video", title: "Vídeo (MP4)", icon: <Film className="size-5" /> },
+  { value: "audio", title: "Áudio (MP3)", icon: <AudioLines className="size-5" /> },
 ];
 
 export function VideoDownload() {
@@ -19,24 +22,18 @@ export function VideoDownload() {
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [videoInfo, setVideoInfo] = useState<any>(null);
+  const [done, setDone] = useState<string | null>(null);
 
-  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setUrl(e.target.value);
-    setError(null);
-    setVideoInfo(null);
-  };
-
-  const handleDownload = async (e: React.FormEvent) => {
+  const handleDownload = async (e: FormEvent) => {
     e.preventDefault();
     if (!url.trim()) {
       setError("Cole o link do vídeo.");
       return;
     }
-
     setLoading(true);
     setProgress(0);
     setError(null);
+    setDone(null);
 
     try {
       let response: Response;
@@ -47,34 +44,31 @@ export function VideoDownload() {
           body: JSON.stringify({ url: url.trim(), tipo: format, qualidade: quality }),
         });
       } catch {
-        throw new Error("Não foi possível conectar ao servidor. Verifique se o backend está rodando.");
+        throw new Error("Não foi possível conectar ao servidor. Tente de novo em instantes.");
       }
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || "Erro ao baixar vídeo/áudio. Verifique a URL.");
+        throw new Error(errorData.error || "Não foi possível baixar. Confira o link.");
       }
-      const contentLength = response.headers.get("content-length");
-      const total = contentLength ? parseInt(contentLength, 10) : 0;
+      const total = Number(response.headers.get("content-length")) || 0;
       let loaded = 0;
-      const reader = response.body?.getReader();
+      const reader = response.body!.getReader();
       const chunks: BlobPart[] = [];
       while (true) {
-        const { done, value } = await reader!.read();
-        if (done) break;
+        const { done: end, value } = await reader.read();
+        if (end) break;
         chunks.push(value);
         loaded += value.length;
-        if (total) {
-          setProgress(Math.round((loaded / total) * 100));
-        }
+        if (total) setProgress(Math.round((loaded / total) * 100));
       }
       const filename = filenameFromDisposition(
         response.headers.get("content-disposition"),
-        format === "audio" ? `audio_${Date.now()}.mp3` : `video_${Date.now()}.mp4`
+        format === "audio" ? `audio_${Date.now()}.mp3` : `video_${Date.now()}.mp4`,
       );
       saveBlob(new Blob(chunks), filename);
-      setVideoInfo({ title: `Download concluído: ${filename}` });
+      setDone(filename);
     } catch (err: any) {
-      setError(err.message || "Erro ao baixar vídeo/áudio. Verifique a URL.");
+      setError(err.message || "Não foi possível baixar. Confira o link.");
     } finally {
       setLoading(false);
       setProgress(0);
@@ -82,153 +76,61 @@ export function VideoDownload() {
   };
 
   return (
-    <div>
-            <form onSubmit={handleDownload} className="space-y-6">
-              {/* Campo URL */}
-              <div>
-                <label htmlFor="youtube-url" className="block text-sm font-medium text-gray-700 mb-2">
-                  Link do vídeo
-                </label>
-                <div className="relative">
-                  <input
-                    type="url"
-                    id="youtube-url"
-                    value={url}
-                    onChange={handleUrlChange}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors"
-                  />
-                  <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                    <span className="text-gray-400 text-xl">🎬</span>
-                  </div>
-                </div>
-              </div>
+    <div className="space-y-5">
+      <form onSubmit={handleDownload} className="space-y-5" noValidate>
+        <Field id="youtube-url" label="Link do vídeo">
+          <div className="relative">
+            <LinkIcon className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
+            <input
+              type="url"
+              id="youtube-url"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setError(null);
+                setDone(null);
+              }}
+              placeholder="https://..."
+              className={`${inputClass} pl-10`}
+            />
+          </div>
+        </Field>
 
-              {/* Seletor de Formato */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Formato do Download
-                </label>
-                <div className="flex justify-center">
-                  <div className="grid grid-cols-2 gap-3 sm:gap-10 mb-4 w-full sm:w-auto">
-                    {FORMATS.map((f) => (
-                      <button
-                        key={f.value}
-                        type="button"
-                        onClick={() => setFormat(f.value)}
-                        className={`p-2 w-full sm:w-[170px] rounded-lg border-2 transition-all duration-200 focus:outline-none flex items-center gap-2 justify-center text-base font-medium
-                          ${format === f.value
-                            ? "border-red-500 bg-red-50 text-red-700 scale-105 shadow-lg"
-                            : "border-gray-200 bg-gray-50 text-gray-700 hover:border-red-300 hover:bg-red-25"}
-                        `}
-                        aria-pressed={format === f.value}
-                        style={{ transform: format === f.value ? 'scale(1.05)' : 'scale(1)', minHeight: '36px', minWidth: '0', fontSize: '0.85rem' }}
-                      >
-                        <span className="text-xl">{f.icon}</span>
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+        <div>
+          <p className="mb-2 text-sm font-medium text-fg">Formato</p>
+          <ChoiceCards label="Formato do download" value={format} onChange={setFormat} options={FORMATS} />
+        </div>
 
-              {/* Seleção de Qualidade */}
-              {format === "video" && (
-                <>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">
-                    Qualidade do Vídeo
-                  </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {QUALITIES.map((q) => (
-                      <button
-                        key={q.value}
-                        type="button"
-                        onClick={() => setQuality(q.value)}
-                        className={`p-4 rounded-lg border-2 transition-all duration-200 focus:outline-none ${
-                          quality === q.value
-                            ? "border-red-500 bg-red-50 text-red-700 scale-105 shadow-lg"
-                            : "border-gray-200 bg-gray-50 text-gray-700 hover:border-red-300 hover:bg-red-25"
-                        }`}
-                      >
-                        <div className="text-center">
-                          <div className="text-2xl mb-2">{q.icon}</div>
-                          <div className="text-sm font-medium">{q.label}</div>
-                          <div className="text-xs text-gray-500 mt-1">{q.resolution}</div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+        {format === "video" && (
+          <div>
+            <p className="mb-2 text-sm font-medium text-fg">Qualidade</p>
+            <ChoiceCards label="Qualidade do vídeo" columns={3} value={quality} onChange={setQuality} options={QUALITIES} />
+          </div>
+        )}
 
-              {/* Botão de Download */}
-              <button
-                type="submit"
-                className="w-full flex items-center justify-center gap-3 bg-red-600 text-white py-4 px-6 rounded-lg hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold"
-                disabled={loading || !url.trim()}
-              >
-                {loading ? (
-                  <>
-                    <span className="animate-spin text-xl">🔄</span>
-                    Baixando...
-                  </>
-                ) : (
-                  <>
-                    <span className="text-xl">⬇️</span>
-                    {format === "audio" ? "Baixar Áudio" : "Baixar Vídeo"}
-                  </>
-                )}
-              </button>
+        <SubmitButton
+          loading={loading}
+          loadingText={progress > 0 ? `Baixando... ${progress}%` : "Preparando o download..."}
+          disabled={!url.trim()}
+          icon={<Download className="size-5" aria-hidden />}
+        >
+          {format === "audio" ? "Baixar áudio" : "Baixar vídeo"}
+        </SubmitButton>
 
-              {/* Barra de Progresso */}
-              {loading && (
-                progress > 0 ? (
-                  <div className="w-full bg-gray-200 rounded-full h-4 mt-2">
-                    <div
-                      className="bg-red-500 h-4 rounded-full transition-all duration-200"
-                      style={{ width: `${progress}%` }}
-                    ></div>
-                    <div className="text-center text-xs text-gray-700 mt-1">{progress}%</div>
-                  </div>
-                ) : (
-                  <div className="w-full bg-gray-200 rounded-full h-4 mt-2 overflow-hidden">
-                    <div className="bg-red-500 h-4 animate-pulse w-1/2"></div>
-                    <div className="text-center text-xs text-gray-700 mt-1">Preparando download...</div>
-                  </div>
-                )
-              )}
+        {loading && <ProgressBar value={progress > 0 ? progress : undefined} label="Progresso do download" />}
+      </form>
 
-              {/* Mensagens de Erro */}
-              {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-red-700">
-                    <span className="text-xl">❌</span>
-                    <span>{error}</span>
-                  </div>
-                </div>
-              )}
+      <ErrorBox message={error} />
+      {done && (
+        <SuccessBox>
+          Download concluído: <strong className="break-all">{done}</strong>
+        </SuccessBox>
+      )}
 
-              {/* Sucesso */}
-              {videoInfo && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-green-700">
-                    <span className="text-xl">✅</span>
-                    <span>{videoInfo.title}</span>
-                  </div>
-                </div>
-              )}
-            </form>
-
-            {/* Aviso Legal */}
-            <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <div className="flex items-start gap-2 text-yellow-800">
-                <span className="text-lg">⚠️</span>
-                <div className="text-sm">
-                  <strong>Aviso:</strong> Use apenas para vídeos que você tem permissão para baixar. 
-                  Respeite os direitos autorais e os termos de uso de cada site.
-                </div>
-              </div>
-            </div>
+      <WarningBox>
+        <strong>Aviso:</strong> use apenas para vídeos que você tem permissão para baixar. Respeite os direitos autorais e
+        os termos de uso de cada site.
+      </WarningBox>
     </div>
   );
 }

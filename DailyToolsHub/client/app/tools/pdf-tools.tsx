@@ -1,91 +1,38 @@
-import React, { useRef, useState } from "react";
 import axios from "axios";
+import { ArrowDown, ArrowUp, Combine, FileText, Minimize2, Scissors, Trash } from "lucide-react";
+import { useState } from "react";
+import { FileDrop, PrivacyNote } from "../components/files";
+import { Busy, ChoiceCards, ErrorBox, Field, inputClass, primaryButton, SuccessBox, WarningBox } from "../components/ui";
 import { FLASK_API_URL, filenameFromDisposition, getErrorMessage, saveBlob } from "../lib/api";
 import { baseName, formatBytes, loadPdfLib, openPdf, parsePageRanges, pdfBlob } from "../lib/pdf";
 
-const button =
-  "w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold";
+const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 
-function ErrorBox({ message }: { message: string | null }) {
-  if (!message) return null;
+function PdfDrop({ multiple, onFiles, label }: { multiple?: boolean; onFiles: (files: File[]) => void; label: string }) {
   return (
-    <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 flex gap-2">
-      <span aria-hidden>❌</span>
-      <span>{message}</span>
+    <FileDrop
+      accept=".pdf,application/pdf"
+      multiple={multiple}
+      filter={isPdf}
+      onFiles={onFiles}
+      label={label}
+      hint={`ou arraste ${multiple ? "os arquivos" : "o arquivo"} para cá`}
+      icon={<FileText className="size-6" strokeWidth={1.75} />}
+    />
+  );
+}
+
+function FileInfo({ name, detail }: { name: string; detail: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-4 py-3">
+      <FileText className="size-5 shrink-0 text-accent-text" aria-hidden />
+      <span className="min-w-0 flex-1 truncate font-medium text-fg">{name}</span>
+      <span className="shrink-0 text-sm text-muted">{detail}</span>
     </div>
   );
 }
 
-function SuccessBox({ children }: { children: React.ReactNode }) {
-  return (
-    <div role="status" className="bg-green-50 border border-green-200 rounded-lg p-4 text-green-800 flex gap-2">
-      <span aria-hidden>✅</span>
-      <span>{children}</span>
-    </div>
-  );
-}
-
-function PrivacyNote() {
-  return (
-    <p className="text-xs text-gray-500 text-center">
-      🔒 Processado no seu navegador: seus arquivos não são enviados para nenhum servidor.
-    </p>
-  );
-}
-
-function FilePicker({
-  multiple,
-  onFiles,
-  label,
-}: {
-  multiple?: boolean;
-  onFiles: (files: File[]) => void;
-  label: string;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const pick = (list: FileList | null) => {
-    const files = Array.from(list ?? []).filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
-    if (files.length) onFiles(files);
-  };
-  return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        pick(e.dataTransfer.files);
-      }}
-      className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-        dragging ? "border-blue-500 bg-blue-50" : "border-gray-300"
-      }`}
-    >
-      <input
-        ref={input}
-        type="file"
-        accept=".pdf,application/pdf"
-        multiple={multiple}
-        className="hidden"
-        onChange={(e) => {
-          pick(e.target.files);
-          e.target.value = ""; // permite escolher o mesmo arquivo de novo
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        className="inline-flex items-center gap-2 bg-fg text-canvas px-5 py-2.5 rounded-lg hover:opacity-85"
-      >
-        📂 {label}
-      </button>
-      <p className="text-sm text-gray-500 mt-2">ou arraste {multiple ? "os arquivos" : "o arquivo"} para cá</p>
-    </div>
-  );
-}
+const iconButton = "grid size-8 place-items-center rounded-lg text-subtle transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
 
 // ---------------------------------------------------------------------------- Juntar
 
@@ -151,32 +98,34 @@ export function MergePdf() {
 
   return (
     <div className="space-y-5">
-      <FilePicker multiple onFiles={addFiles} label={items.length ? "Adicionar mais PDFs" : "Escolher PDFs"} />
+      <PdfDrop multiple onFiles={addFiles} label={items.length ? "Adicionar mais PDFs" : "Escolher PDFs"} />
 
       {items.length > 0 && (
         <ol className="space-y-2" aria-label="Ordem dos arquivos">
           {items.map((item, index) => (
             <li
               key={item.id}
-              className={`flex items-center gap-3 border rounded-lg p-3 ${item.error ? "border-red-300 bg-red-50" : "border-gray-200"}`}
+              className={`flex items-center gap-3 rounded-xl border p-3 ${item.error ? "border-danger-line bg-danger-soft" : "border-line bg-surface"}`}
             >
-              <span className="w-6 text-center font-semibold text-gray-500">{index + 1}</span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-semibold text-muted">{index + 1}</span>
               <span className="flex-1 min-w-0">
-                <span className="block truncate font-medium text-gray-800">{item.file.name}</span>
-                <span className={`block text-xs ${item.error ? "text-red-600" : "text-gray-500"}`}>
+                <span className="block truncate font-medium text-fg">{item.file.name}</span>
+                <span className={`block text-xs ${item.error ? "text-danger" : "text-subtle"}`}>
                   {item.error ?? (item.pages === null ? "lendo..." : `${item.pages} página(s) · ${formatBytes(item.file.size)}`)}
                 </span>
               </span>
-              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-30" aria-label={`Mover ${item.file.name} para cima`}>⬆️</button>
-              <button type="button" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-30" aria-label={`Mover ${item.file.name} para baixo`}>⬇️</button>
-              <button type="button" onClick={() => setItems((prev) => prev.filter((i) => i.id !== item.id))} className="p-1.5 rounded hover:bg-gray-100" aria-label={`Remover ${item.file.name}`}>🗑️</button>
+              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className={iconButton} aria-label={`Mover ${item.file.name} para cima`}><ArrowUp className="size-4" aria-hidden /></button>
+              <button type="button" onClick={() => move(index, 1)} disabled={index === items.length - 1} className={iconButton} aria-label={`Mover ${item.file.name} para baixo`}><ArrowDown className="size-4" aria-hidden /></button>
+              <button type="button" onClick={() => setItems((prev) => prev.filter((i) => i.id !== item.id))} className={`${iconButton} hover:text-danger`} aria-label={`Remover ${item.file.name}`}><Trash className="size-4" aria-hidden /></button>
             </li>
           ))}
         </ol>
       )}
 
-      <button type="button" className={button} disabled={busy || items.length < 2} onClick={merge}>
-        {busy ? "Juntando..." : `🔗 Juntar ${items.length || ""} PDF${items.length === 1 ? "" : "s"}${totalPages ? ` (${totalPages} páginas)` : ""}`}
+      <button type="button" className={primaryButton} disabled={busy || items.length < 2} onClick={merge}>
+        <Busy busy={busy} busyText="Juntando..." icon={<Combine className="size-5" aria-hidden />}>
+          {`Juntar ${items.length || ""} PDF${items.length === 1 ? "" : "s"}${totalPages ? ` (${totalPages} páginas)` : ""}`}
+        </Busy>
       </button>
       <ErrorBox message={error} />
       {done && <SuccessBox>{done}</SuccessBox>}
@@ -249,54 +198,43 @@ export function SplitPdf() {
 
   return (
     <div className="space-y-5">
-      <FilePicker onFiles={choose} label={file ? "Trocar PDF" : "Escolher PDF"} />
+      <PdfDrop onFiles={choose} label={file ? "Trocar PDF" : "Escolher PDF"} />
 
       {file && (
         <>
-          <p className="text-center text-gray-700">
-            <strong>{file.name}</strong> · {pages} página(s) · {formatBytes(file.size)}
-          </p>
+          <FileInfo name={file.name} detail={`${pages} página(s) · ${formatBytes(file.size)}`} />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Como dividir">
-            {[
-              { key: "extract", title: "Extrair páginas", hint: "Escolha quais páginas vão para um novo PDF" },
-              { key: "each", title: "Uma página por arquivo", hint: "Cada página vira um PDF (baixa um .zip)" },
-            ].map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                role="radio"
-                aria-checked={mode === option.key}
-                onClick={() => setMode(option.key as "extract" | "each")}
-                className={`text-left p-4 rounded-lg border-2 transition ${
-                  mode === option.key ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-blue-300"
-                }`}
-              >
-                <span className="block font-semibold text-gray-800">{option.title}</span>
-                <span className="block text-sm text-gray-600">{option.hint}</span>
-              </button>
-            ))}
-          </div>
+          <ChoiceCards
+            label="Como dividir"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "extract", title: "Extrair páginas", hint: "Escolha quais páginas vão para um novo PDF" },
+              { value: "each", title: "Uma página por arquivo", hint: "Cada página vira um PDF (baixa um .zip)" },
+            ]}
+          />
 
           {mode === "extract" && (
-            <div>
-              <label htmlFor="ranges" className="block text-sm font-medium text-gray-700 mb-2">Páginas</label>
+            <Field
+              id="ranges"
+              label="Páginas"
+              hint={'Use vírgula para separar e hífen para intervalos. "8-" vai da página 8 até o fim. A ordem digitada é respeitada.'}
+            >
               <input
                 id="ranges"
                 type="text"
                 value={ranges}
                 onChange={(e) => setRanges(e.target.value)}
                 placeholder="Ex.: 1-3, 5, 8-"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                className={`${inputClass} font-mono`}
               />
-              <p className="text-xs text-gray-500 mt-1">
-                Use vírgula para separar e hífen para intervalos. "8-" vai da página 8 até o fim. A ordem digitada é respeitada.
-              </p>
-            </div>
+            </Field>
           )}
 
-          <button type="button" className={button} disabled={busy} onClick={split}>
-            {busy ? "Dividindo..." : "✂️ Dividir PDF"}
+          <button type="button" className={primaryButton} disabled={busy} onClick={split}>
+            <Busy busy={busy} busyText="Dividindo..." icon={<Scissors className="size-5" aria-hidden />}>
+              Dividir PDF
+            </Busy>
           </button>
         </>
       )}
@@ -349,7 +287,7 @@ export function CompressPdf() {
 
   return (
     <div className="space-y-5">
-      <FilePicker
+      <PdfDrop
         onFiles={([f]) => {
           setFile(f);
           setResult(null);
@@ -358,31 +296,21 @@ export function CompressPdf() {
         label={file ? "Trocar PDF" : "Escolher PDF"}
       />
       {file && (
-        <p className="text-center text-gray-700">
-          <strong>{file.name}</strong> · {formatBytes(file.size)}
-        </p>
+        <FileInfo name={file.name} detail={formatBytes(file.size)} />
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Nível de compressão">
-        {LEVELS.map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            role="radio"
-            aria-checked={level === option.key}
-            onClick={() => setLevel(option.key)}
-            className={`text-left p-4 rounded-lg border-2 transition ${
-              level === option.key ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-blue-300"
-            }`}
-          >
-            <span className="block font-semibold text-gray-800">{option.title}</span>
-            <span className="block text-sm text-gray-600">{option.hint}</span>
-          </button>
-        ))}
-      </div>
+      <ChoiceCards
+        label="Nível de compressão"
+        columns={3}
+        value={level}
+        onChange={setLevel}
+        options={LEVELS.map((o) => ({ value: o.key, title: o.title, hint: o.hint }))}
+      />
 
-      <button type="button" className={button} disabled={busy || !file} onClick={compress}>
-        {busy ? "Comprimindo..." : "🗜️ Comprimir PDF"}
+      <button type="button" className={primaryButton} disabled={busy || !file} onClick={compress}>
+        <Busy busy={busy} busyText="Comprimindo..." icon={<Minimize2 className="size-5" aria-hidden />}>
+          Comprimir PDF
+        </Busy>
       </button>
       <ErrorBox message={error} />
       {result &&
@@ -391,14 +319,12 @@ export function CompressPdf() {
             Reduzido de <strong>{formatBytes(result.before)}</strong> para <strong>{formatBytes(result.after)}</strong> ({saved}% menor). O download começou.
           </SuccessBox>
         ) : (
-          <div role="status" className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-yellow-800">
+          <WarningBox>
             Este PDF já está otimizado: não foi possível reduzir mais sem perder conteúdo. PDFs só com texto costumam já ser pequenos;
             a compressão funciona melhor em PDFs com fotos e páginas escaneadas.
-          </div>
+          </WarningBox>
         ))}
-      <p className="text-xs text-gray-500 text-center">
-        O arquivo é enviado ao servidor só para a compressão e apagado logo em seguida.
-      </p>
+      <PrivacyNote>O arquivo é enviado ao servidor só para a compressão e apagado logo em seguida.</PrivacyNote>
     </div>
   );
 }

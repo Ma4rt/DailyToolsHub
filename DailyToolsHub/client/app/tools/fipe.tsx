@@ -1,3 +1,4 @@
+import { Car, Loader2, Motorbike, Truck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { DJANGO_API_URL, getErrorMessage } from "../lib/api";
@@ -21,9 +22,9 @@ function rotuloAno(y: PrecoAno) {
 }
 
 const TIPOS = [
-  { value: "1", label: "🚗 Carros" },
-  { value: "2", label: "🏍️ Motos" },
-  { value: "3", label: "🚚 Caminhões" },
+  { value: "1", label: "Carros", Icon: Car },
+  { value: "2", label: "Motos", Icon: Motorbike },
+  { value: "3", label: "Caminhões", Icon: Truck },
 ];
 
 function normalizar(texto: string) {
@@ -32,8 +33,8 @@ function normalizar(texto: string) {
 
 function Carregando({ texto }: { texto: string }) {
   return (
-    <p className="text-sm text-gray-600 flex items-center gap-2" role="status">
-      <span className="animate-spin">🔄</span> {texto}
+    <p className="text-sm text-muted flex items-center gap-2" role="status">
+      <Loader2 className="size-4 animate-spin text-accent-text" aria-hidden /> {texto}
     </p>
   );
 }
@@ -139,10 +140,11 @@ export function FipeLookup() {
             role="radio"
             aria-checked={tipo === t.value}
             onClick={() => setTipo(t.value)}
-            className={`py-3 px-2 rounded-lg border text-sm font-medium transition-colors ${
-              tipo === t.value ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+            className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-medium transition-colors sm:flex-row sm:justify-center ${
+              tipo === t.value ? "border-accent bg-accent-soft text-accent-text ring-1 ring-accent" : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg"
             }`}
           >
+            <t.Icon className="size-5" aria-hidden strokeWidth={1.75} />
             {t.label}
           </button>
         ))}
@@ -192,33 +194,33 @@ export function FipeLookup() {
               />
             </Field>
           </div>
-          <p className="mt-2 text-xs text-gray-500" aria-live="polite">
+          <p className="mt-2 text-xs text-subtle" aria-live="polite">
             {modelosFiltrados.length === modelos.length
               ? `${modelos.length} modelos na tabela`
               : `${modelosFiltrados.length} de ${modelos.length} modelos${ano ? ` vendidos em ${yearLabel(ano)}` : ""}`}
           </p>
-          <ul className="mt-2 max-h-80 overflow-auto rounded-lg border border-gray-200 bg-white divide-y divide-gray-100" aria-label="Modelos">
+          <ul className="mt-2 max-h-80 overflow-auto rounded-lg border border-line bg-surface divide-y divide-line" aria-label="Modelos">
             {modelosFiltrados.slice(0, 300).map((m) => (
               <li key={m.id}>
                 <button
                   type="button"
                   onClick={() => escolherModelo(m)}
-                  className={`w-full text-left px-4 py-3 hover:bg-blue-50 transition-colors ${modelo?.id === m.id ? "bg-blue-50" : ""}`}
+                  className={`w-full text-left px-4 py-3 hover:bg-accent-soft transition-colors ${modelo?.id === m.id ? "bg-accent-soft" : ""}`}
                 >
-                  <span className="block text-sm text-gray-900">{m.model}</span>
-                  <span className="block text-xs text-gray-500">
+                  <span className="block text-sm text-fg">{m.model}</span>
+                  <span className="block text-xs text-subtle">
                     {m.years} · código FIPE {m.fipe_code}
                   </span>
                 </button>
               </li>
             ))}
             {modelosFiltrados.length === 0 && (
-              <li className="px-4 py-3 text-sm text-gray-600">
+              <li className="px-4 py-3 text-sm text-muted">
                 {ano && !filtro ? `Nenhum modelo desta marca em ${yearLabel(ano)}.` : "Nenhum modelo com esse nome."}
               </li>
             )}
             {modelosFiltrados.length > 300 && (
-              <li className="px-4 py-3 text-xs text-gray-500">Mostrando 300 de {modelosFiltrados.length}. Digite para filtrar.</li>
+              <li className="px-4 py-3 text-xs text-subtle">Mostrando 300 de {modelosFiltrados.length}. Digite para filtrar.</li>
             )}
           </ul>
         </div>
@@ -228,11 +230,11 @@ export function FipeLookup() {
       <ErrorBox message={error} />
 
       {preco && modelo && (
-        <div ref={resultadoRef} className="rounded-lg border border-gray-200 bg-white p-5 space-y-4 scroll-mt-24" data-testid="fipe-resultado">
+        <div ref={resultadoRef} className="rounded-lg border border-line bg-surface p-5 space-y-4 scroll-mt-24" data-testid="fipe-resultado">
           <div>
-            <p className="text-sm text-gray-600 font-medium">{preco.brand}</p>
-            <h2 className="text-lg font-semibold text-gray-900">{preco.model}</h2>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-muted font-medium">{preco.brand}</p>
+            <h2 className="text-lg font-semibold text-fg">{preco.model}</h2>
+            <p className="text-xs text-subtle">
               Código FIPE {modelo.fipe_code} · referência de {preco.reference}
             </p>
           </div>
@@ -249,7 +251,7 @@ export function FipeLookup() {
                 </select>
               </Field>
               {ano && escolha && !escolha.exact && (
-                <p className="text-sm text-amber-700" role="status">
+                <p className="text-sm text-warning" role="status">
                   Este modelo não tem a versão {yearLabel(ano)} na tabela. Escolha o ano acima.
                 </p>
               )}
@@ -257,10 +259,10 @@ export function FipeLookup() {
             </div>
           )}
 
-          <div className="overflow-hidden rounded-lg border border-gray-200">
+          <div className="overflow-hidden rounded-lg border border-line">
             <table className="w-full text-sm">
-              <caption className="px-4 py-2 text-left text-xs font-medium text-gray-500 bg-gray-50">Todos os anos deste modelo</caption>
-              <thead className="bg-gray-50 text-gray-600">
+              <caption className="px-4 py-2 text-left text-xs font-medium text-subtle bg-surface-2">Todos os anos deste modelo</caption>
+              <thead className="bg-surface-2 text-muted">
                 <tr>
                   <th className="px-4 py-2 text-left font-medium">Ano modelo</th>
                   <th className="px-4 py-2 text-left font-medium">Combustível</th>
@@ -275,7 +277,7 @@ export function FipeLookup() {
                       key={y.year_id}
                       onClick={() => setAnoPreco(y.year_id)}
                       aria-current={atual ? "true" : undefined}
-                      className={`border-t border-gray-100 cursor-pointer transition-colors ${atual ? "bg-green-50 font-semibold" : "hover:bg-gray-50"}`}
+                      className={`border-t border-line cursor-pointer transition-colors ${atual ? "bg-success-soft font-semibold" : "hover:bg-surface-2"}`}
                     >
                       <td className="px-4 py-2">{y.model_year}</td>
                       <td className="px-4 py-2">{y.fuel}</td>
