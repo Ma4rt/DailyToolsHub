@@ -414,11 +414,16 @@ const ALL_TOOLS: ToolInfo[] = [
     title: "Tabela FIPE: consultar o valor de carros, motos e caminhões",
     seoTitle: "Tabela FIPE: consulta de preço de carros, motos e caminhões",
     description: "Consulte o valor da Tabela FIPE do mês por marca, modelo e ano. Carros, motos e caminhões, grátis e sem cadastro.",
-    keywords: "fipe preco valor carro moto caminhao veiculo usado seguro ipva",
-    steps: ["Escolha o tipo de veículo e a marca", "Digite parte do nome do modelo e toque nele", "Veja o valor de cada ano e combustível"],
+    keywords: "fipe preco valor carro moto caminhao veiculo usado seguro ipva ano modelo",
+    steps: [
+      "Escolha o tipo de veículo e a marca",
+      "Escolha o ano do carro (opcional) e digite parte do nome do modelo",
+      "Toque no modelo: o valor do ano escolhido aparece em destaque, com a tabela de todos os anos",
+    ],
     faq: [
       { q: "A tabela é do mês atual?", a: "Sim. O resultado mostra o mês de referência, e a FIPE atualiza os preços todo mês." },
       { q: "O que é o \"Zero Km\"?", a: "É o preço de referência do modelo novo, saindo da concessionária." },
+      { q: "Como vejo o valor de um ano específico?", a: "Escolha o ano no campo Ano do carro antes do modelo: a lista mostra só os modelos vendidos naquele ano e o resultado já destaca o valor dele. Também dá para trocar o ano direto no resultado." },
       { q: "Por que o valor que me ofereceram é diferente?", a: "A FIPE é a média de preços anunciados no país. O valor real depende de conservação, quilometragem, opcionais e da região." },
       { q: "Para que serve a Tabela FIPE?", a: "É a referência usada por seguradoras para indenização, por bancos em financiamentos e por vários estados no cálculo do IPVA." },
     ],
