@@ -4,10 +4,11 @@
  * Só dados aqui (sem React), para poder ser usado também em loaders e no sitemap.
  */
 
-export type CategoryKey = "documentos" | "video" | "trabalho" | "consultas" | "geradores" | "dinheiro";
+export type CategoryKey = "documentos" | "imagens" | "video" | "trabalho" | "consultas" | "geradores" | "dinheiro";
 
 export const CATEGORIES: { key: CategoryKey; label: string; icon: string }[] = [
   { key: "documentos", label: "Documentos e PDF", icon: "📄" },
+  { key: "imagens", label: "Imagens", icon: "🖼️" },
   { key: "video", label: "Vídeo e áudio", icon: "🎬" },
   { key: "trabalho", label: "Trabalho e salário", icon: "💼" },
   { key: "consultas", label: "Consultas", icon: "🔎" },
@@ -157,6 +158,74 @@ const ALL_TOOLS: ToolInfo[] = [
       { q: "Em que ordem as imagens ficam no PDF?", a: "Na ordem em que foram selecionadas no seletor de arquivos." },
       { q: "Fotos tiradas com o celular ficam de lado?", a: "Não: a rotação gravada pela câmera é respeitada automaticamente." },
       { q: "Imagens com fundo transparente funcionam?", a: "Sim, a transparência vira fundo branco." },
+    ],
+  },
+  // ------------------------------------------------------------------ Imagens
+  {
+    slug: "converter-imagem",
+    category: "imagens",
+    icon: "🔄",
+    name: "Converter imagem",
+    title: "Converter imagem: JPG, PNG e WEBP",
+    seoTitle: "Converter imagem grátis: WEBP para JPG, PNG para JPG",
+    description:
+      "Converta imagens entre JPG, PNG e WEBP, uma ou várias de uma vez. Grátis, sem cadastro e sem enviar suas fotos para nenhum servidor.",
+    keywords: "webp para jpg png para jpg jpg para png jpeg para png converter foto formato imagem transformar mudar extensao",
+    steps: [
+      "Escolha uma ou mais imagens (ou arraste para a área indicada)",
+      "Selecione o formato: JPG, PNG ou WEBP",
+      "Clique em Converter e baixe cada imagem, ou todas juntas em .zip",
+    ],
+    faq: [
+      { q: "Minhas fotos são enviadas para algum servidor?", a: "Não. A conversão acontece no seu navegador; as imagens não saem do seu computador ou celular." },
+      { q: "Qual formato devo escolher?", a: "JPG para fotos (arquivo menor), PNG para imagens com fundo transparente ou com texto, e WEBP para usar em sites (menor que o JPG com a mesma qualidade)." },
+      { q: "O que acontece com o fundo transparente ao converter para JPG?", a: "O JPG não aceita transparência, então o fundo transparente vira branco. Para manter a transparência, escolha PNG ou WEBP." },
+      { q: "Aceita fotos HEIC do iPhone?", a: "Depende do navegador: o Safari do iPhone e do Mac abre HEIC e converte normalmente. No Chrome e em outros navegadores, o HEIC ainda não é aceito." },
+      { q: "GIF animado continua animado?", a: "Não. Só o primeiro quadro do GIF é convertido." },
+    ],
+  },
+  {
+    slug: "comprimir-imagem",
+    category: "imagens",
+    icon: "📉",
+    name: "Comprimir imagem",
+    title: "Comprimir imagem: diminuir o tamanho de fotos",
+    seoTitle: "Comprimir imagem grátis: diminuir o tamanho da foto",
+    description:
+      "Diminua o tamanho de fotos JPG, PNG e WEBP em KB ou MB sem perder qualidade visível, uma ou várias de uma vez. Grátis e sem enviar suas fotos.",
+    keywords: "diminuir reduzir tamanho foto kb mb otimizar compactar comprimir imagem jpg png enviar email whatsapp formulario",
+    steps: [
+      "Escolha uma ou mais imagens",
+      "Ajuste a qualidade e o tamanho máximo (os padrões já funcionam bem)",
+      "Clique em Comprimir e veja quanto cada imagem diminuiu antes de baixar",
+    ],
+    faq: [
+      { q: "Minhas fotos são enviadas para algum servidor?", a: "Não. A compressão acontece no seu navegador; as imagens não saem do seu aparelho." },
+      { q: "Quanto a imagem diminui?", a: "Depende da foto. Fotos de celular costumam diminuir bastante, porque têm muito mais pixels do que o necessário para a tela. A ferramenta mostra o tamanho antes e depois de cada imagem." },
+      { q: "E se a imagem já estiver otimizada?", a: "Se o resultado ficar maior que o original, a ferramenta mantém o arquivo original e avisa." },
+      { q: "O que acontece com imagens PNG?", a: "PNG sem transparência é salvo como JPG, que é bem menor para fotos. PNG com fundo transparente é salvo como WEBP, que mantém a transparência." },
+    ],
+  },
+  {
+    slug: "redimensionar-imagem",
+    category: "imagens",
+    icon: "📐",
+    name: "Redimensionar imagem",
+    title: "Redimensionar imagem: mudar o tamanho em pixels",
+    seoTitle: "Redimensionar imagem grátis: mudar tamanho em pixels",
+    description:
+      "Mude a largura e a altura de fotos em pixels ou em porcentagem, mantendo a proporção. Uma ou várias de uma vez, grátis e sem cadastro.",
+    keywords: "mudar alterar tamanho foto pixels largura altura diminuir aumentar resolucao redimensionar imagem perfil",
+    steps: [
+      "Escolha uma ou mais imagens",
+      "Informe a largura, a altura ou uma porcentagem",
+      "Clique em Redimensionar e baixe o resultado",
+    ],
+    faq: [
+      { q: "Minhas fotos são enviadas para algum servidor?", a: "Não. Tudo acontece no seu navegador." },
+      { q: "A proporção da imagem é mantida?", a: "Sim, com a opção Manter proporção marcada (padrão). Se você informar só a largura, a altura é calculada sozinha, e vice-versa." },
+      { q: "Posso aumentar uma imagem?", a: "Pode, mas aumentar não cria detalhes: a imagem fica maior e menos nítida." },
+      { q: "Em que formato o arquivo é salvo?", a: "No mesmo formato da original (JPG, PNG ou WEBP). Outros formatos, como GIF, são salvos em PNG." },
     ],
   },
   // ------------------------------------------------------------------ Vídeo

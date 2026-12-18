@@ -7,6 +7,7 @@ import { DecimoTerceiro, Ferias, Rescisao, SalarioLiquido } from "./clt-tools";
 import { DiasUteis } from "./dias-uteis";
 import { FipeLookup } from "./fipe";
 import { PixQrCode } from "./pix";
+import { ImageCompressor, ImageConverter, ImageResizer } from "./image-tools";
 import {
   BarcodeGenerator,
   CepConsult,
@@ -30,6 +31,9 @@ export const TOOL_COMPONENTS: Record<string, ComponentType> = {
   "word-para-pdf": () => <DocumentConverter only="docx-to-pdf" />,
   "txt-para-pdf": () => <DocumentConverter only="txt-to-pdf" />,
   "imagens-para-pdf": () => <DocumentConverter only="images-to-pdf" />,
+  "converter-imagem": ImageConverter,
+  "comprimir-imagem": ImageCompressor,
+  "redimensionar-imagem": ImageResizer,
   "extrair-audio-de-video": VideoToAudio,
   "baixar-video": VideoDownload,
   "calculadora-salario-liquido": SalarioLiquido,
