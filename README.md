@@ -4,6 +4,7 @@ DailyToolsHub é uma plataforma de utilidades online que oferece:
 - Conversão de arquivos (PDF, DOCX, TXT, imagens, vídeo para áudio)
 - Download de vídeos (YouTube, Instagram, TikTok e outros sites suportados pelo yt-dlp) ou só o áudio
 - PDF no navegador: juntar e dividir; comprimir no servidor
+- Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip)
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
 - Gerador de QR Code e de QR Code Pix (com download e impressão)
 - Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
@@ -135,6 +136,7 @@ contagem de dias úteis com os feriados nacionais.
 - Conversão de vídeo para áudio
 - Download de vídeos (até 1080p, 720p ou 480p) ou só o áudio em MP3
 - PDF no navegador: juntar e dividir; comprimir no servidor
+- Imagens no navegador: converter (JPG, PNG, WEBP), comprimir e redimensionar, uma ou várias de uma vez (download em .zip)
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
 - Gerador de QR Code e de QR Code Pix (com download e impressão)
 - Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
