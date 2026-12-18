@@ -23,8 +23,14 @@ export default function Privacidade() {
       <section>
         <h2>2. Arquivos que você envia</h2>
         <ul>
-          <li>Os arquivos enviados aos conversores (PDF, Word, TXT, imagens e vídeos) são usados apenas para fazer a conversão pedida.</li>
-          <li>Eles são processados temporariamente no servidor e apagados logo depois que o resultado é gerado. Não guardamos cópias nem olhamos o conteúdo.</li>
+          <li>
+            A maioria das ferramentas de arquivo funciona no seu próprio navegador e o arquivo não sai do seu aparelho: juntar e
+            dividir PDF, TXT para PDF, imagens para PDF, todas as ferramentas de imagem e todas as de vídeo e áudio.
+          </li>
+          <li>
+            Comprimir PDF, PDF para Word e Word para PDF enviam o arquivo ao nosso servidor, que o usa apenas para fazer a
+            conversão pedida e o apaga logo depois que o resultado é gerado. Não guardamos cópias nem olhamos o conteúdo.
+          </li>
           <li>O arquivo convertido é enviado direto para o seu navegador.</li>
         </ul>
       </section>
@@ -38,7 +44,7 @@ export default function Privacidade() {
           <li><strong>Download de vídeos</strong>: o servidor acessa o link informado para obter o vídeo.</li>
           <li><strong>Google Fonts</strong>: as fontes do site são carregadas dos servidores do Google, que recebem o endereço IP do seu navegador.</li>
         </ul>
-        <p>A validação de CPF/CNPJ e o desenho dos QR Codes (inclusive o do Pix) são feitos no nosso próprio servidor, sem envio a terceiros. As calculadoras de salário, rescisão, férias, 13º e dias úteis funcionam só no seu navegador: os valores digitados não são enviados.</p>
+        <p>O desenho dos QR Codes (inclusive o do Pix) é feito no nosso próprio servidor, sem envio a terceiros. A validação de CPF/CNPJ e as calculadoras de salário, rescisão, férias, 13º e dias úteis funcionam só no seu navegador: os valores digitados não são enviados.</p>
       </section>
 
       <section>

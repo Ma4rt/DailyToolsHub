@@ -29,7 +29,8 @@ export default function Sobre() {
           </li>
           <li>
             <strong>Privacidade primeiro:</strong> sempre que possível, o trabalho é feito no seu próprio navegador. É o
-            caso de juntar e dividir PDFs, das calculadoras e do código Pix. Os arquivos que precisam ir ao servidor são
+            caso das ferramentas de imagem, vídeo e áudio, de juntar e dividir PDFs, de TXT e imagens para PDF, das
+            calculadoras e do código Pix. Os arquivos que precisam ir ao servidor são
             apagados logo depois do processamento.
           </li>
           <li>
