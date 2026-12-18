@@ -3,7 +3,7 @@ import { Download, FileImage, FileText, FileType, Repeat } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { FileDrop, PrivacyNote } from "../components/files";
 import { ChoiceCards, ErrorBox, SubmitButton, SuccessBox } from "../components/ui";
-import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, saveBlob } from "../lib/api";
+import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, retryWhenServerWakes, saveBlob, wakeServer } from "../lib/api";
 import { formatBytes } from "../lib/pdf";
 
 type Conversion = {
@@ -69,6 +69,7 @@ export function DocumentConverter({ only }: { only?: string }) {
   const [selected, setSelected] = useState(only ?? CONVERSIONS[0].value);
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
+  const [waking, setWaking] = useState(false);
   const [download, setDownload] = useState<{ url: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const conversion = CONVERSIONS.find((c) => c.value === selected)!;
@@ -79,6 +80,7 @@ export function DocumentConverter({ only }: { only?: string }) {
       return null;
     });
   useEffect(() => clearDownload, []);
+  useEffect(() => wakeServer(API_URL), []);
 
   const selectConversion = (value: string) => {
     setSelected(value);
@@ -106,7 +108,11 @@ export function DocumentConverter({ only }: { only?: string }) {
     if (conversion.multiple) files.forEach((file) => formData.append("files", file));
     else formData.append("file", files[0]);
     try {
-      const res = await axios.post(`${API_URL}/convert/${selected}`, formData, { responseType: "blob" });
+      const res = await retryWhenServerWakes(
+        API_URL,
+        () => axios.post(`${API_URL}/convert/${selected}`, formData, { responseType: "blob" }),
+        () => setWaking(true),
+      );
       const name = filenameFromDisposition(res.headers["content-disposition"], `arquivo_convertido.${conversion.out}`);
       const blob = new Blob([res.data], { type: String(res.headers["content-type"] ?? "") });
       saveBlob(blob, name);
@@ -115,6 +121,7 @@ export function DocumentConverter({ only }: { only?: string }) {
       setError(await getErrorMessage(err, "Não foi possível converter o arquivo. Tente de novo em instantes."));
     } finally {
       setLoading(false);
+      setWaking(false);
     }
   };
 
@@ -153,7 +160,7 @@ export function DocumentConverter({ only }: { only?: string }) {
         </ul>
       )}
 
-      <SubmitButton loading={loading} loadingText="Convertendo..." icon={<Repeat className="size-5" aria-hidden />}>
+      <SubmitButton loading={loading} loadingText={waking ? "Acordando o servidor (pode levar até 1 minuto)..." : "Convertendo..."} icon={<Repeat className="size-5" aria-hidden />}>
         Converter {conversion.label.replace(/^.* para /, "para ")}
       </SubmitButton>
 

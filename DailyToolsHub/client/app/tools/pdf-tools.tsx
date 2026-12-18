@@ -1,9 +1,9 @@
 import axios from "axios";
 import { ArrowDown, ArrowUp, Combine, FileText, Minimize2, Scissors, Trash } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileDrop, PrivacyNote } from "../components/files";
 import { Busy, ChoiceCards, ErrorBox, Field, inputClass, primaryButton, SuccessBox, WarningBox } from "../components/ui";
-import { FLASK_API_URL, filenameFromDisposition, getErrorMessage, saveBlob } from "../lib/api";
+import { FLASK_API_URL, filenameFromDisposition, getErrorMessage, retryWhenServerWakes, saveBlob, wakeServer } from "../lib/api";
 import { baseName, formatBytes, loadPdfLib, openPdf, parsePageRanges, pdfBlob } from "../lib/pdf";
 
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
@@ -259,6 +259,8 @@ export function CompressPdf() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ before: number; after: number } | null>(null);
+  const [waking, setWaking] = useState(false);
+  useEffect(() => wakeServer(FLASK_API_URL), []);
 
   const compress = async () => {
     if (!file) return;
@@ -269,7 +271,11 @@ export function CompressPdf() {
     form.append("file", file);
     form.append("level", level);
     try {
-      const res = await axios.post(`${FLASK_API_URL}/convert/compress-pdf`, form, { responseType: "blob" });
+      const res = await retryWhenServerWakes(
+        FLASK_API_URL,
+        () => axios.post(`${FLASK_API_URL}/convert/compress-pdf`, form, { responseType: "blob" }),
+        () => setWaking(true),
+      );
       const before = Number(res.headers["x-original-size"]) || file.size;
       const after = Number(res.headers["x-compressed-size"]) || res.data.size;
       setResult({ before, after });
@@ -280,6 +286,7 @@ export function CompressPdf() {
       setError(await getErrorMessage(err, "Não foi possível comprimir o PDF."));
     } finally {
       setBusy(false);
+      setWaking(false);
     }
   };
 
@@ -308,7 +315,7 @@ export function CompressPdf() {
       />
 
       <button type="button" className={primaryButton} disabled={busy || !file} onClick={compress}>
-        <Busy busy={busy} busyText="Comprimindo..." icon={<Minimize2 className="size-5" aria-hidden />}>
+        <Busy busy={busy} busyText={waking ? "Acordando o servidor (pode levar até 1 minuto)..." : "Comprimindo..."} icon={<Minimize2 className="size-5" aria-hidden />}>
           Comprimir PDF
         </Busy>
       </button>
