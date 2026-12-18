@@ -1,10 +1,11 @@
 ﻿import axios from "axios";
-import { Download, FileImage, FileText, FileType, Repeat } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, FileImage, FileText, FileType, Repeat, Trash } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { FileDrop, PrivacyNote } from "../components/files";
 import { ChoiceCards, ErrorBox, SubmitButton, SuccessBox } from "../components/ui";
 import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, retryWhenServerWakes, saveBlob, wakeServer } from "../lib/api";
-import { formatBytes } from "../lib/pdf";
+import { isImageFile } from "../lib/image";
+import { baseName, formatBytes, imagesToPdf, pdfBlob, txtFileToPdf } from "../lib/pdf";
 
 type Conversion = {
   value: string;
@@ -17,7 +18,12 @@ type Conversion = {
   pick: string;
   hint: string;
   icon: ReactNode;
+  /** Conversão feita no navegador: o arquivo não sai do aparelho. Sem isso, vai para o servidor. */
+  local?: (files: File[], onProgress: (done: number) => void) => Promise<{ blob: Blob; name: string }>;
 };
+
+const iconButton =
+  "grid size-8 place-items-center rounded-lg text-subtle transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
 
 const icon = (Icon: typeof FileText) => <Icon className="size-6" strokeWidth={1.75} />;
 
@@ -51,17 +57,19 @@ const CONVERSIONS: Conversion[] = [
     pick: "Escolher arquivo .txt",
     hint: "ou arraste o arquivo de texto para cá",
     icon: icon(FileText),
+    local: async ([file]) => ({ blob: pdfBlob(await txtFileToPdf(file)), name: `${baseName(file.name)}.pdf` }),
   },
   {
     value: "images-to-pdf",
     label: "Imagens para PDF",
-    accept: "image/*",
-    test: (f) => f.type.startsWith("image/"),
+    accept: "image/*,.heic,.heif",
+    test: isImageFile,
     out: "pdf",
     multiple: true,
     pick: "Escolher imagens",
     hint: "ou arraste as imagens para cá (cada uma vira uma página)",
     icon: icon(FileImage),
+    local: async (files, onProgress) => ({ blob: pdfBlob(await imagesToPdf(files, onProgress)), name: "imagens.pdf" }),
   },
 ];
 
@@ -72,6 +80,7 @@ export function DocumentConverter({ only }: { only?: string }) {
   const [waking, setWaking] = useState(false);
   const [download, setDownload] = useState<{ url: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
   const conversion = CONVERSIONS.find((c) => c.value === selected)!;
 
   const clearDownload = () =>
@@ -80,7 +89,9 @@ export function DocumentConverter({ only }: { only?: string }) {
       return null;
     });
   useEffect(() => clearDownload, []);
-  useEffect(() => wakeServer(API_URL), []);
+  useEffect(() => {
+    if (!conversion.local) wakeServer(API_URL);
+  }, [conversion]);
 
   const selectConversion = (value: string) => {
     setSelected(value);
@@ -95,6 +106,18 @@ export function DocumentConverter({ only }: { only?: string }) {
     setError(null);
   };
 
+  const move = (index: number, delta: number) =>
+    setFiles((prev) => {
+      const next = [...prev];
+      [next[index], next[index + delta]] = [next[index + delta], next[index]];
+      return next;
+    });
+
+  const finish = (blob: Blob, name: string) => {
+    saveBlob(blob, name);
+    setDownload({ url: URL.createObjectURL(blob), name });
+  };
+
   const handleConversion = async (e: FormEvent) => {
     e.preventDefault();
     if (files.length === 0) {
@@ -104,6 +127,18 @@ export function DocumentConverter({ only }: { only?: string }) {
     setLoading(true);
     setError(null);
     clearDownload();
+    if (conversion.local) {
+      setProgress(0);
+      try {
+        const { blob, name } = await conversion.local(files, setProgress);
+        finish(blob, name);
+      } catch (err: any) {
+        setError(err?.message || "Não foi possível converter o arquivo.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     const formData = new FormData();
     if (conversion.multiple) files.forEach((file) => formData.append("files", file));
     else formData.append("file", files[0]);
@@ -114,9 +149,7 @@ export function DocumentConverter({ only }: { only?: string }) {
         () => setWaking(true),
       );
       const name = filenameFromDisposition(res.headers["content-disposition"], `arquivo_convertido.${conversion.out}`);
-      const blob = new Blob([res.data], { type: String(res.headers["content-type"] ?? "") });
-      saveBlob(blob, name);
-      setDownload({ url: URL.createObjectURL(blob), name });
+      finish(new Blob([res.data], { type: String(res.headers["content-type"] ?? "") }), name);
     } catch (err: any) {
       setError(await getErrorMessage(err, "Não foi possível converter o arquivo. Tente de novo em instantes."));
     } finally {
@@ -152,15 +185,29 @@ export function DocumentConverter({ only }: { only?: string }) {
       {files.length > 0 && (
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface" aria-label="Arquivos escolhidos">
           {files.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+            <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-4 py-2 text-sm">
+              {conversion.multiple && <span className="w-5 shrink-0 text-center text-xs font-medium text-subtle">{i + 1}</span>}
               <span className="min-w-0 flex-1 truncate font-medium text-fg">{f.name}</span>
               <span className="shrink-0 text-muted">{formatBytes(f.size)}</span>
+              {conversion.multiple && (
+                <span className="flex shrink-0">
+                  <button type="button" onClick={() => move(i, -1)} disabled={loading || i === 0} className={iconButton} aria-label={`Mover ${f.name} para cima`}><ArrowUp className="size-4" aria-hidden /></button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={loading || i === files.length - 1} className={iconButton} aria-label={`Mover ${f.name} para baixo`}><ArrowDown className="size-4" aria-hidden /></button>
+                  <button type="button" onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))} disabled={loading} className={`${iconButton} hover:text-danger`} aria-label={`Remover ${f.name}`}><Trash className="size-4" aria-hidden /></button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      <SubmitButton loading={loading} loadingText={waking ? "Acordando o servidor (pode levar até 1 minuto)..." : "Convertendo..."} icon={<Repeat className="size-5" aria-hidden />}>
+      <SubmitButton loading={loading} loadingText={
+          waking
+            ? "Acordando o servidor (pode levar até 1 minuto)..."
+            : conversion.local && files.length > 1
+              ? `Processando ${Math.min(progress + 1, files.length)} de ${files.length}...`
+              : "Convertendo..."
+        } icon={<Repeat className="size-5" aria-hidden />}>
         Converter {conversion.label.replace(/^.* para /, "para ")}
       </SubmitButton>
 
@@ -184,7 +231,11 @@ export function DocumentConverter({ only }: { only?: string }) {
         </SuccessBox>
       )}
 
-      <PrivacyNote>O arquivo é enviado ao servidor só para a conversão e não fica guardado lá.</PrivacyNote>
+      {conversion.local ? (
+        <PrivacyNote />
+      ) : (
+        <PrivacyNote>O arquivo é enviado ao servidor só para a conversão e não fica guardado lá.</PrivacyNote>
+      )}
     </form>
   );
 }
