@@ -10,3 +10,4 @@
 # Build de produção
 /build/
 /public/ffmpeg/
+/public/pdfjs/

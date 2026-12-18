@@ -25,11 +25,12 @@ export default function Privacidade() {
         <ul>
           <li>
             A maioria das ferramentas de arquivo funciona no seu próprio navegador e o arquivo não sai do seu aparelho: juntar e
-            dividir PDF, TXT para PDF, imagens para PDF, todas as ferramentas de imagem e todas as de vídeo e áudio.
+            dividir PDF, PDF para Word, Word para PDF, TXT para PDF, imagens para PDF, todas as ferramentas de imagem e
+            todas as de vídeo e áudio.
           </li>
           <li>
-            Comprimir PDF, PDF para Word e Word para PDF enviam o arquivo ao nosso servidor, que o usa apenas para fazer a
-            conversão pedida e o apaga logo depois que o resultado é gerado. Não guardamos cópias nem olhamos o conteúdo.
+            Comprimir PDF envia o arquivo ao nosso servidor, que o usa apenas para fazer a compressão e o apaga logo depois
+            que o resultado é gerado. Não guardamos cópias nem olhamos o conteúdo.
           </li>
           <li>O arquivo convertido é enviado direto para o seu navegador.</li>
         </ul>

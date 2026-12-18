@@ -56,6 +56,10 @@ services:
       - path: /ffmpeg/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      # pdf.js do PDF para Word (leitor e fontes padrão): a versão também está no caminho
+      - path: /pdfjs/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
     routes:
       # Endereços antigos (301). /utilities?tool=... é resolvido no navegador (routes/legacy-redirect.tsx)
       - type: redirect

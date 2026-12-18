@@ -1,3 +1,6 @@
+import type { PDFDocument, PDFFont, PDFPage } from "pdf-lib";
+import type { BlockKind, TextBlock } from "./docx";
+
 /**
  * Funções de PDF que rodam no navegador (pdf-lib): os arquivos não saem do computador do usuário.
  * O pdf-lib é carregado sob demanda para não pesar nas outras páginas.
@@ -115,19 +118,21 @@ export function toWinAnsi(text: string): string {
   return out;
 }
 
+/** Quantos caracteres do começo do texto cabem na largura (pelo menos 1). */
+function fitChars(text: string, maxWidth: number, measure: (text: string) => number) {
+  for (let i = text.length - 1; i > 1; i--) if (measure(text.slice(0, i)) <= maxWidth) return i;
+  return 1;
+}
+
 /** Quebra uma linha por palavras para caber na largura. Palavras maiores que a linha (ex.: links) são cortadas. */
 export function wrapLine(line: string, maxWidth: number, measure: (text: string) => number): string[] {
   const out: string[] = [];
-  const fit = (word: string) => {
-    for (let i = word.length - 1; i > 1; i--) if (measure(word.slice(0, i)) <= maxWidth) return i;
-    return 1;
-  };
   let current = "";
   for (let word of line.split(/\s+/).filter(Boolean)) {
     while (measure(word) > maxWidth) {
       if (current) out.push(current);
       current = "";
-      const cut = fit(word);
+      const cut = fitChars(word, maxWidth, measure);
       out.push(word.slice(0, cut));
       word = word.slice(cut);
     }
@@ -142,9 +147,45 @@ export function wrapLine(line: string, maxWidth: number, measure: (text: string)
   return out;
 }
 
+/** Código: mantém os espaços e corta só pela largura. */
+export function cutLine(line: string, maxWidth: number, measure: (text: string) => number): string[] {
+  const out: string[] = [];
+  let rest = line.replace(/\t/g, "    ").replace(/\s+$/, "");
+  while (measure(rest) > maxWidth) {
+    const cut = fitChars(rest, maxWidth, measure);
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  out.push(rest);
+  return out;
+}
+
 /** Texto já quebrado em linhas do PDF ("" = linha em branco). */
 export function layoutText(text: string, maxWidth: number, measure: (text: string) => number): string[] {
   return text.split(/\r\n|\r|\n/).flatMap((line) => (line.trim() ? wrapLine(line, maxWidth, measure) : [""]));
+}
+
+
+/** Escreve linhas de cima para baixo numa sequência de páginas A4, abrindo página nova quando enche. */
+class PageWriter {
+  private doc: PDFDocument;
+  private page: PDFPage;
+  private y = A4[1] - TEXT_MARGIN;
+  constructor(doc: PDFDocument) {
+    this.doc = doc;
+    this.page = doc.addPage(A4);
+  }
+  space(amount: number) {
+    this.y -= amount;
+  }
+  line(text: string, font: PDFFont, size: number, lineHeight: number, x = TEXT_MARGIN) {
+    if (this.y < TEXT_MARGIN) {
+      this.page = this.doc.addPage(A4);
+      this.y = A4[1] - TEXT_MARGIN;
+    }
+    if (text) this.page.drawText(text, { x, y: this.y, size, font });
+    this.y -= lineHeight;
+  }
 }
 
 /** Gera um PDF A4 com o texto, com quebra de linha e de página automáticas. */
@@ -153,22 +194,62 @@ export async function textToPdf(text: string, title?: string): Promise<Uint8Arra
   const { PDFDocument, StandardFonts } = await loadPdfLib();
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  const measure = (s: string) => font.widthOfTextAtSize(s, FONT_SIZE);
-  const lines = layoutText(toWinAnsi(text), A4[0] - 2 * TEXT_MARGIN, measure);
+  const lines = layoutText(toWinAnsi(text), A4[0] - 2 * TEXT_MARGIN, (s) => font.widthOfTextAtSize(s, FONT_SIZE));
   // Linhas em branco no fim não viram páginas vazias
   while (lines.length && !lines[lines.length - 1]) lines.pop();
-  let page = doc.addPage(A4);
-  let y = A4[1] - TEXT_MARGIN;
-  for (const line of lines) {
-    if (y < TEXT_MARGIN) {
-      page = doc.addPage(A4);
-      y = A4[1] - TEXT_MARGIN;
+  const writer = new PageWriter(doc);
+  for (const line of lines) writer.line(line, font, FONT_SIZE, LINE_HEIGHT);
+  if (title) doc.setTitle(title);
+  return doc.save();
+}
+
+// ---------------------------------------------------------------------------- Word para PDF
+
+const BLOCK_STYLE: Record<BlockKind, { font: "regular" | "bold" | "code"; size: number; lineHeight: number; before: number; after: number }> = {
+  normal: { font: "regular", size: 12, lineHeight: 18, before: 0, after: 6 },
+  title: { font: "bold", size: 20, lineHeight: 26, before: 6, after: 10 },
+  heading1: { font: "bold", size: 16, lineHeight: 22, before: 8, after: 6 },
+  heading2: { font: "bold", size: 14, lineHeight: 20, before: 6, after: 4 },
+  heading3: { font: "bold", size: 12, lineHeight: 18, before: 4, after: 4 },
+  code: { font: "code", size: 11, lineHeight: 15, before: 0, after: 6 },
+};
+
+/** Parágrafos do Word num PDF A4: títulos em negrito, listas e recuos, código em fonte de largura fixa. */
+export async function blocksToPdf(blocks: TextBlock[], title?: string): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts } = await loadPdfLib();
+  const doc = await PDFDocument.create();
+  const fonts = {
+    regular: await doc.embedFont(StandardFonts.Helvetica),
+    bold: await doc.embedFont(StandardFonts.HelveticaBold),
+    code: await doc.embedFont(StandardFonts.Courier),
+  };
+  const writer = new PageWriter(doc);
+  const trimmed = [...blocks];
+  while (trimmed.length && !trimmed[trimmed.length - 1].text.trim()) trimmed.pop();
+  for (const block of trimmed) {
+    if (!block.text.trim()) {
+      writer.space(LINE_HEIGHT / 2);
+      continue;
     }
-    if (line) page.drawText(line, { x: TEXT_MARGIN, y, size: FONT_SIZE, font });
-    y -= LINE_HEIGHT;
+    const style = BLOCK_STYLE[block.kind];
+    const font = fonts[style.font];
+    const x = TEXT_MARGIN + block.indent;
+    const width = A4[0] - TEXT_MARGIN - x;
+    const measure = (s: string) => font.widthOfTextAtSize(s, style.size);
+    writer.space(style.before);
+    for (const part of toWinAnsi(block.text).split("\n")) {
+      const lines = block.kind === "code" ? cutLine(part, width, measure) : part.trim() ? wrapLine(part, width, measure) : [""];
+      for (const line of lines) writer.line(line, font, style.size, style.lineHeight, x);
+    }
+    writer.space(style.after);
   }
   if (title) doc.setTitle(title);
   return doc.save();
+}
+
+export async function docxFileToPdf(file: File) {
+  const { readDocx } = await import("./docx");
+  return blocksToPdf(await readDocx(file), baseName(file.name));
 }
 
 export async function txtFileToPdf(file: File) {
