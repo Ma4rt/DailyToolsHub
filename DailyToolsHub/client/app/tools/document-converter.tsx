@@ -1,165 +1,183 @@
-﻿import React, { useState } from "react";
-import axios from "axios";
+﻿import axios from "axios";
+import { Download, FileImage, FileText, FileType, Repeat } from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { FileDrop, PrivacyNote } from "../components/files";
+import { ChoiceCards, ErrorBox, SubmitButton, SuccessBox } from "../components/ui";
 import { FLASK_API_URL as API_URL, filenameFromDisposition, getErrorMessage, saveBlob } from "../lib/api";
+import { formatBytes } from "../lib/pdf";
 
-const CONVERSIONS = [
-  { label: "PDF → DOCX", value: "pdf-to-docx", icon: "📄➡️📝", accept: ".pdf,application/pdf", out: "docx" },
-  { label: "DOCX → PDF", value: "docx-to-pdf", icon: "📝➡️📄", accept: ".docx", out: "pdf" },
-  { label: "TXT → PDF", value: "txt-to-pdf", icon: "📃➡️📄", accept: ".txt,text/plain", out: "pdf" },
-  { label: "Imagens → PDF", value: "images-to-pdf", icon: "🖼️➡️📄", accept: "image/*", out: "pdf" },
+type Conversion = {
+  value: string;
+  label: string;
+  accept: string;
+  /** Confere a extensão/tipo antes de aceitar o arquivo */
+  test: (f: File) => boolean;
+  out: string;
+  multiple?: boolean;
+  pick: string;
+  hint: string;
+  icon: ReactNode;
+};
+
+const icon = (Icon: typeof FileText) => <Icon className="size-6" strokeWidth={1.75} />;
+
+const CONVERSIONS: Conversion[] = [
+  {
+    value: "pdf-to-docx",
+    label: "PDF para Word",
+    accept: ".pdf,application/pdf",
+    test: (f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf",
+    out: "docx",
+    pick: "Escolher PDF",
+    hint: "ou arraste o PDF para cá",
+    icon: icon(FileText),
+  },
+  {
+    value: "docx-to-pdf",
+    label: "Word para PDF",
+    accept: ".docx",
+    test: (f) => /\.docx$/i.test(f.name),
+    out: "pdf",
+    pick: "Escolher arquivo do Word",
+    hint: "ou arraste o .docx para cá",
+    icon: icon(FileType),
+  },
+  {
+    value: "txt-to-pdf",
+    label: "TXT para PDF",
+    accept: ".txt,text/plain",
+    test: (f) => /\.txt$/i.test(f.name) || f.type === "text/plain",
+    out: "pdf",
+    pick: "Escolher arquivo .txt",
+    hint: "ou arraste o arquivo de texto para cá",
+    icon: icon(FileText),
+  },
+  {
+    value: "images-to-pdf",
+    label: "Imagens para PDF",
+    accept: "image/*",
+    test: (f) => f.type.startsWith("image/"),
+    out: "pdf",
+    multiple: true,
+    pick: "Escolher imagens",
+    hint: "ou arraste as imagens para cá (cada uma vira uma página)",
+    icon: icon(FileImage),
+  },
 ];
 
 export function DocumentConverter({ only }: { only?: string }) {
   const [selected, setSelected] = useState(only ?? CONVERSIONS[0].value);
-  const [files, setFiles] = useState<FileList | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [download, setDownload] = useState<{ url: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filename, setFilename] = useState("");
   const conversion = CONVERSIONS.find((c) => c.value === selected)!;
 
-  // BUG antigo: ao trocar o tipo de conversão o arquivo anterior continuava selecionado
+  const clearDownload = () =>
+    setDownload((d) => {
+      if (d) URL.revokeObjectURL(d.url);
+      return null;
+    });
+  useEffect(() => clearDownload, []);
+
   const selectConversion = (value: string) => {
     setSelected(value);
-    setFiles(null);
-    setDownloadUrl(null);
+    setFiles([]);
+    clearDownload();
     setError(null);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFiles(e.target.files);
-    setDownloadUrl(null);
+  const choose = (picked: File[]) => {
+    setFiles((prev) => (conversion.multiple ? [...prev, ...picked] : picked));
+    clearDownload();
     setError(null);
   };
 
-  const handleConversion = async (e: React.FormEvent) => {
+  const handleConversion = async (e: FormEvent) => {
     e.preventDefault();
-    if (!files || files.length === 0) {
-      setError("Selecione um arquivo.");
+    if (files.length === 0) {
+      setError(conversion.multiple ? "Escolha pelo menos uma imagem." : "Escolha o arquivo que você quer converter.");
       return;
     }
     setLoading(true);
     setError(null);
-    setDownloadUrl(null);
+    clearDownload();
     const formData = new FormData();
-    if (selected === "images-to-pdf") {
-      Array.from(files).forEach((file) => formData.append("files", file));
-    } else {
-      formData.append("file", files[0]);
-    }
+    if (conversion.multiple) files.forEach((file) => formData.append("files", file));
+    else formData.append("file", files[0]);
     try {
-      const res = await axios.post(
-        `${API_URL}/convert/${selected}`,
-        formData,
-        { responseType: "blob" }
-      );
+      const res = await axios.post(`${API_URL}/convert/${selected}`, formData, { responseType: "blob" });
       const name = filenameFromDisposition(res.headers["content-disposition"], `arquivo_convertido.${conversion.out}`);
       const blob = new Blob([res.data], { type: String(res.headers["content-type"] ?? "") });
       saveBlob(blob, name);
-      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-      setDownloadUrl(URL.createObjectURL(blob));
-      setFilename(name);
+      setDownload({ url: URL.createObjectURL(blob), name });
     } catch (err: any) {
-      setError(await getErrorMessage(err, "Erro ao converter arquivo."));
+      setError(await getErrorMessage(err, "Não foi possível converter o arquivo. Tente de novo em instantes."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div>
-            <form onSubmit={handleConversion} className="space-y-6">
-              {/* Seleção de Conversão */}
-              {!only && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Tipo de Conversão
-                </label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {CONVERSIONS.map((conv) => (
-                    <button
-                      type="button"
-                      key={conv.value}
-                      className={`flex items-center gap-2 p-4 rounded-lg border-2 transition-all duration-200 focus:outline-none w-full justify-center text-lg font-medium ${
-                        selected === conv.value
-                          ? "border-blue-500 bg-blue-50 text-blue-700 scale-105 shadow-lg"
-                          : "border-gray-200 bg-gray-50 text-gray-700 hover:border-blue-300 hover:bg-blue-25"
-                      }`}
-                      onClick={() => selectConversion(conv.value)}
-                      aria-pressed={selected === conv.value}
-                    >
-                      <span className="text-2xl">{conv.icon}</span>
-                      {conv.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              )}
+    <form onSubmit={handleConversion} className="space-y-5" noValidate>
+      {!only && (
+        <ChoiceCards
+          label="Tipo de conversão"
+          value={selected}
+          onChange={selectConversion}
+          options={CONVERSIONS.map((c) => ({ value: c.value, title: c.label, icon: c.icon }))}
+        />
+      )}
 
-              {/* Upload de Arquivo */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Selecione o arquivo
-                </label>
-                <input
-                  key={selected}
-                  type="file"
-                  multiple={selected === "images-to-pdf"}
-                  accept={conversion.accept}
-                  onChange={handleFileChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-gray-900 bg-white"
-                />
-              </div>
+      <FileDrop
+        key={selected}
+        accept={conversion.accept}
+        multiple={conversion.multiple}
+        filter={conversion.test}
+        onFiles={choose}
+        label={files.length && conversion.multiple ? "Adicionar mais imagens" : files.length ? "Trocar arquivo" : conversion.pick}
+        hint={conversion.hint}
+        icon={conversion.icon}
+        disabled={loading}
+        testId="document-input"
+      />
 
-              {/* Botão de Conversão */}
-              <button
-                type="submit"
-                className="w-full flex items-center justify-center gap-3 bg-blue-600 text-white py-4 px-6 rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <span className="animate-spin text-xl">🔄</span>
-                    Convertendo...
-                  </>
-                ) : (
-                  <>
-                    <span className="text-xl">⚡</span>
-                    Converter
-                  </>
-                )}
-              </button>
+      {files.length > 0 && (
+        <ul className="divide-y divide-line rounded-xl border border-line bg-surface" aria-label="Arquivos escolhidos">
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+              <span className="min-w-0 flex-1 truncate font-medium text-fg">{f.name}</span>
+              <span className="shrink-0 text-muted">{formatBytes(f.size)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
-              {/* Mensagens de Erro */}
-              {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-red-700">
-                    <span className="text-xl">❌</span>
-                    <span>{error}</span>
-                  </div>
-                </div>
-              )}
+      <SubmitButton loading={loading} loadingText="Convertendo..." icon={<Repeat className="size-5" aria-hidden />}>
+        Converter {conversion.label.replace(/^.* para /, "para ")}
+      </SubmitButton>
 
-              {/* Sucesso/Download */}
-              {downloadUrl && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                  <div className="text-center">
-                    <div className="text-4xl mb-2">🎉</div>
-                    <h3 className="text-lg font-semibold text-green-800 mb-2">
-                      Conversão Concluída!
-                    </h3>
-                    <a
-                      href={downloadUrl}
-                      download={filename}
-                      className="inline-flex items-center gap-2 bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors"
-                    >
-                      <span className="text-xl">⬇️</span>
-                      Baixar arquivo convertido
-                    </a>
-                  </div>
-                </div>
-              )}
-            </form>
-    </div>
+      <ErrorBox message={error} />
+
+      {download && (
+        <SuccessBox>
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Pronto! O download de <strong className="break-all">{download.name}</strong> começou.
+            </span>
+            <a
+              href={download.url}
+              download={download.name}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+            >
+              <Download className="size-4" aria-hidden />
+              Baixar de novo
+            </a>
+          </span>
+        </SuccessBox>
+      )}
+
+      <PrivacyNote>O arquivo é enviado ao servidor só para a conversão e não fica guardado lá.</PrivacyNote>
+    </form>
   );
 }

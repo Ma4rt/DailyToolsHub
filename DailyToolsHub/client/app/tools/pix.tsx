@@ -2,7 +2,9 @@ import { useState, type FormEvent } from "react";
 import axios from "axios";
 import { DJANGO_API_URL, getErrorMessage } from "../lib/api";
 import { gerarPix, PIX_CIDADE_MAX, PIX_NOME_MAX, TIPOS_CHAVE_PIX, type TipoChavePix } from "../lib/pix";
+import { QrCode } from "lucide-react";
 import { QrCodeActions } from "../components/QrCodeActions";
+import { CopyButton, ResultCard } from "../components/results";
 import { ErrorBox, Field, formatBRL, inputClass, MoneyInput, Note, parseReais, SubmitButton } from "../components/ui";
 
 type Resultado = { payload: string; png: string; svg: string | null; nome: string; cidade: string; valor: number };
@@ -18,7 +20,6 @@ export function PixQrCode() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Resultado | null>(null);
-  const [copiado, setCopiado] = useState(false);
 
   const tipoInfo = TIPOS_CHAVE_PIX.find((t) => t.value === tipo)!;
 
@@ -26,7 +27,6 @@ export function PixQrCode() {
     e.preventDefault();
     setError(null);
     setResult(null);
-    setCopiado(false);
     let pix: ReturnType<typeof gerarPix>;
     let valorNumero = 0;
     try {
@@ -54,17 +54,6 @@ export function PixQrCode() {
       setError(await getErrorMessage(err, "Não foi possível desenhar o QR Code. Tente novamente."));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const copiar = async () => {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.payload);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 3000);
-    } catch {
-      setError("Não foi possível copiar automaticamente. Selecione o código e copie manualmente.");
     }
   };
 
@@ -116,8 +105,8 @@ export function PixQrCode() {
         <Field id="valor" label="Valor (opcional)" hint="Em branco, quem paga digita o valor no app do banco.">
           <MoneyInput id="valor" value={valor} onChange={setValor} />
         </Field>
-        <details className="rounded-lg border border-gray-200 p-4">
-          <summary className="cursor-pointer text-sm font-medium text-gray-700">Mais opções (mensagem e identificador)</summary>
+        <details className="rounded-xl border border-line bg-surface-2/40 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-fg">Mais opções (mensagem e identificador)</summary>
           <div className="mt-4 space-y-4">
             <Field id="descricao" label="Mensagem (opcional)" hint="Alguns bancos mostram essa mensagem para quem paga.">
               <input id="descricao" value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={40} className={inputClass} />
@@ -132,21 +121,23 @@ export function PixQrCode() {
             </Field>
           </div>
         </details>
-        <SubmitButton disabled={loading}>{loading ? "Gerando..." : "💠 Gerar QR Code Pix"}</SubmitButton>
+        <SubmitButton loading={loading} loadingText="Gerando..." icon={<QrCode className="size-5" aria-hidden />}>
+          Gerar QR Code Pix
+        </SubmitButton>
       </form>
       <ErrorBox message={error} />
       {result && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-6 space-y-4">
-          <div className="text-center">
-            <img src={result.png} alt="QR Code Pix" className="mx-auto w-56 h-56 border border-gray-200 rounded-lg bg-white" />
-            <p className="text-sm text-gray-700 mt-3">
-              <strong>{result.nome}</strong> · {result.cidade}
-              <br />
-              {result.valor ? `Valor: ${formatBRL(result.valor)}` : "Valor livre (quem paga digita)"}
-            </p>
+        <ResultCard
+          icon={<QrCode className="size-5" />}
+          title="QR Code Pix pronto"
+          subtitle={`${result.nome} · ${result.cidade} · ${result.valor ? formatBRL(result.valor) : "valor livre (quem paga digita)"}`}
+        >
+          {/* Fundo branco mesmo no modo escuro: leitores de QR precisam do contraste original. */}
+          <div className="mx-auto w-fit rounded-xl border border-line bg-white p-3">
+            <img src={result.png} alt="QR Code Pix" className="size-56" />
           </div>
           <div>
-            <label htmlFor="copiaecola" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="copiaecola" className="mb-1.5 block text-sm font-medium text-fg">
               Pix copia e cola
             </label>
             <textarea
@@ -155,22 +146,20 @@ export function PixQrCode() {
               value={result.payload}
               rows={3}
               onFocus={(e) => e.target.select()}
-              className={`${inputClass} font-mono text-xs break-all resize-none`}
+              className={`${inputClass} resize-none break-all font-mono text-xs`}
             />
-            <button
-              type="button"
-              onClick={copiar}
-              className="mt-2 w-full bg-white border border-green-600 text-green-700 py-3 rounded-lg hover:bg-green-100 transition-colors"
-            >
-              {copiado ? "✅ Copiado!" : "📋 Copiar código Pix"}
-            </button>
+            <div className="mt-2">
+              <CopyButton text={result.payload} label="código Pix">
+                Copiar código Pix
+              </CopyButton>
+            </div>
           </div>
           <QrCodeActions png={result.png} svg={result.svg} fileName="pix-qr-code" defaultCaption="Pague com Pix" />
           <Note>
             Antes de imprimir, faça um teste: leia o código com o app do seu banco e confira se aparecem o seu nome e a chave
             certa. O dinheiro cai direto na sua conta; o DailyToolsHub não participa do pagamento.
           </Note>
-        </div>
+        </ResultCard>
       )}
       <Note>
         O código Pix é montado no seu navegador, seguindo o padrão BR Code do Banco Central. Funciona com o app de qualquer

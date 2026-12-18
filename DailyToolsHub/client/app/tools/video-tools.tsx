@@ -23,60 +23,12 @@ import {
   type JobResult,
   type ProbeInfo,
 } from "../lib/video";
-import { inputClass } from "../components/ui";
-
-const button =
-  "w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold";
+import { AudioLines, Clapperboard, Download, Film, Loader2, Minimize2, Repeat, X } from "lucide-react";
+import { FileDrop, PrivacyNote, ProgressBar } from "../components/files";
+import { ErrorBox, inputClass, primaryButton, secondaryButton, WarningBox } from "../components/ui";
 
 const VIDEO_EXT = /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|3gp|3g2|mpe?g|ts|mts|m2ts|ogv)$/i;
 const isVideoFile = (f: File) => f.type.startsWith("video/") || VIDEO_EXT.test(f.name);
-
-function VideoPicker({ onFile, disabled }: { onFile: (file: File) => void; disabled: boolean }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const pick = (list: FileList | null) => {
-    const file = Array.from(list ?? []).find(isVideoFile);
-    if (file) onFile(file);
-  };
-  return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        if (!disabled) pick(e.dataTransfer.files);
-      }}
-      className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-        dragging ? "border-blue-500 bg-blue-50" : "border-gray-300"
-      }`}
-    >
-      <input
-        ref={input}
-        type="file"
-        accept="video/*,.mkv,.mov,.avi,.wmv,.flv,.3gp,.mts,.m2ts"
-        className="hidden"
-        data-testid="video-input"
-        onChange={(e) => {
-          pick(e.target.files);
-          e.target.value = "";
-        }}
-      />
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => input.current?.click()}
-        className="inline-flex items-center gap-2 bg-fg text-canvas px-5 py-2.5 rounded-lg hover:opacity-85 disabled:opacity-50"
-      >
-        🎬 Escolher vídeo
-      </button>
-      <p className="text-sm text-gray-500 mt-2">ou arraste o vídeo para cá (MP4, MOV, MKV, AVI, WEBM...)</p>
-    </div>
-  );
-}
 
 type Status =
   | { kind: "idle" }
@@ -85,21 +37,23 @@ type Status =
   | { kind: "processing"; fraction: number };
 
 function statusText(s: Status, verb: string) {
-  if (s.kind === "download") return `⏳ Baixando o conversor (só na primeira vez): ${Math.round(s.fraction * 100)}%`;
-  if (s.kind === "reading") return "⏳ Lendo o vídeo...";
-  if (s.kind === "processing") return `⏳ ${verb}: ${Math.round(s.fraction * 100)}%`;
+  if (s.kind === "download") return `Baixando o conversor (só na primeira vez): ${Math.round(s.fraction * 100)}%`;
+  if (s.kind === "reading") return "Lendo o vídeo...";
+  if (s.kind === "processing") return `${verb}: ${Math.round(s.fraction * 100)}%`;
   return "";
 }
 
 /** Um vídeo por vez: escolher, ajustar opções, processar (com cancelar) e baixar. */
 function VideoJob({
   actionLabel,
+  actionIcon,
   verb,
   optionsKey,
   options,
   makeJob,
 }: {
   actionLabel: string;
+  actionIcon: ReactNode;
   /** "Convertendo", "Comprimindo"... */
   verb: string;
   optionsKey: string;
@@ -165,18 +119,26 @@ function VideoJob({
 
   return (
     <div className="space-y-5">
-      <VideoPicker onFile={choose} disabled={busy} />
+      <FileDrop
+        accept="video/*,.mkv,.mov,.avi,.wmv,.flv,.3gp,.mts,.m2ts"
+        filter={isVideoFile}
+        onFiles={([f]) => choose(f)}
+        disabled={busy}
+        label={file ? "Trocar vídeo" : "Escolher vídeo"}
+        hint="ou arraste o vídeo para cá (MP4, MOV, MKV, AVI, WEBM...)"
+        icon={<Film className="size-6" strokeWidth={1.75} />}
+        testId="video-input"
+      />
 
       {file && (
-        <div className="text-sm">
-          <div className="flex items-center justify-between gap-3">
-            <p className="truncate font-medium text-gray-700">{file.name}</p>
-            <span className="shrink-0 text-gray-500">{formatBytes(file.size)}</span>
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-4 py-3 text-sm">
+            <Film className="size-5 shrink-0 text-accent-text" aria-hidden />
+            <p className="min-w-0 flex-1 truncate font-medium text-fg">{file.name}</p>
+            <span className="shrink-0 text-muted">{formatBytes(file.size)}</span>
           </div>
           {file.size > WARN_VIDEO_BYTES && file.size <= MAX_VIDEO_BYTES && (
-            <p className="mt-1 text-amber-700">
-              Vídeo grande: pode levar vários minutos e, no celular, faltar memória. No computador funciona melhor.
-            </p>
+            <WarningBox>Vídeo grande: pode levar vários minutos e, no celular, faltar memória. No computador funciona melhor.</WarningBox>
           )}
         </div>
       )}
@@ -184,76 +146,71 @@ function VideoJob({
       {options}
 
       {busy ? (
-        <div className="space-y-2">
-          <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
-            <div
-              className="bg-blue-600 h-2.5 transition-all"
-              style={{ width: `${status.kind === "reading" ? 5 : Math.max(2, Math.round(status.fraction * 100))}%` }}
-            />
-          </div>
+        <div className="space-y-3 rounded-xl border border-line bg-surface p-4">
+          <ProgressBar
+            value={status.kind === "reading" ? undefined : Math.max(2, status.fraction * 100)}
+            label={statusText(status, verb)}
+          />
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-gray-700" data-testid="video-status" aria-live="polite">
+            <p className="flex items-center gap-2 text-sm text-muted" data-testid="video-status" aria-live="polite">
+              <Loader2 className="size-4 shrink-0 animate-spin text-accent-text" aria-hidden />
               {statusText(status, verb)}
             </p>
-            <button type="button" onClick={cancel} className="text-sm text-red-600 hover:underline shrink-0">
+            <button type="button" onClick={cancel} className={`${secondaryButton} shrink-0 py-1.5 hover:text-danger`}>
+              <X className="size-4" aria-hidden />
               Cancelar
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" className={button} disabled={!file || file.size > MAX_VIDEO_BYTES} onClick={run}>
+        <button type="button" className={primaryButton} disabled={!file || file.size > MAX_VIDEO_BYTES} onClick={run}>
+          {actionIcon}
           {actionLabel}
         </button>
       )}
 
-      {error && (
-        <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 flex gap-2">
-          <span aria-hidden>❌</span>
-          <span>{error}</span>
-        </div>
-      )}
+      <ErrorBox message={error} />
 
-      {result && file && <ResultCard result={result} source={file} />}
+      {result && file && <VideoResult result={result} source={file} />}
 
-      <p className="text-xs text-gray-500 text-center">
-        🔒 Processado no seu navegador: seu vídeo não é enviado para nenhum servidor. Usa o{" "}
-        <a href={FFMPEG_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="underline">
-          FFmpeg (ffmpeg.wasm)
-        </a>
-        , software livre sob licença GPL.
-      </p>
+      <PrivacyNote>
+        <>
+          Processado no seu navegador: seu vídeo não é enviado para nenhum servidor. Usa o{" "}
+          <a href={FFMPEG_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg">
+            FFmpeg (ffmpeg.wasm)
+          </a>
+          , software livre sob licença GPL.
+        </>
+      </PrivacyNote>
     </div>
   );
 }
 
-function ResultCard({ result, source }: { result: JobResult & { url: string }; source: File }) {
+function VideoResult({ result, source }: { result: JobResult & { url: string }; source: File }) {
   const change = sizeChange(source.size, result.blob.size);
   const type = result.blob.type;
   return (
-    <div className="border border-gray-200 rounded-lg p-4 space-y-3" data-testid="video-result">
-      {type.startsWith("video/") && <video src={result.url} controls playsInline className="w-full max-h-80 rounded bg-black" />}
+    <div className="space-y-3 rounded-xl border border-line bg-surface p-4 motion-safe:animate-[result-in_0.25s_ease-out]" data-testid="video-result">
+      {type.startsWith("video/") && <video src={result.url} controls playsInline className="max-h-80 w-full rounded-lg bg-black" />}
       {type.startsWith("audio/") && <audio src={result.url} controls className="w-full" />}
-      {type === "image/gif" && <img src={result.url} alt="GIF gerado" className="max-h-80 mx-auto rounded" />}
+      {type === "image/gif" && <img src={result.url} alt="GIF gerado" className="mx-auto max-h-80 rounded-lg" />}
       <div className="flex items-center gap-3">
         <div className="flex-1 min-w-0 text-sm">
-          <p className="font-medium text-gray-900 truncate">{result.name}</p>
-          <p className="text-gray-600">
+          <p className="font-medium text-fg truncate">{result.name}</p>
+          <p className="text-muted">
             {formatBytes(source.size)} → <strong>{formatBytes(result.blob.size)}</strong>
             {change !== 0 && (
-              <span className={change < 0 ? "text-green-700" : "text-amber-700"}>
+              <span className={change < 0 ? "text-success" : "text-warning"}>
                 {" "}
                 ({change > 0 ? "+" : ""}
                 {change}%)
               </span>
             )}
           </p>
-          {result.note && <p className="text-xs text-gray-500 mt-0.5">{result.note}</p>}
+          {result.note && <p className="text-xs text-subtle mt-0.5">{result.note}</p>}
         </div>
-        <button
-          type="button"
-          onClick={() => saveBlob(result.blob, result.name)}
-          className="shrink-0 bg-blue-600 text-white text-sm px-4 py-2 rounded-lg hover:bg-blue-700"
-        >
+        <button type="button" onClick={() => saveBlob(result.blob, result.name)} className={`${secondaryButton} shrink-0`}>
+          <Download className="size-4" aria-hidden />
           Baixar
         </button>
       </div>
@@ -278,13 +235,13 @@ function Choice<T extends string | number>({
 }) {
   return (
     <fieldset>
-      <legend className="block text-sm font-medium text-gray-700 mb-2">{legend}</legend>
+      <legend className="block text-sm font-medium text-fg mb-2">{legend}</legend>
       <div className={`grid gap-2 ${options.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
         {options.map((o) => (
           <label
             key={String(o.value)}
-            className={`text-center border rounded-lg py-2.5 px-1 cursor-pointer font-semibold text-sm sm:text-base ${
-              value === o.value ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-300 text-gray-700"
+            className={`cursor-pointer rounded-xl border px-1 py-2.5 text-center text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40 sm:text-base ${
+              value === o.value ? "border-accent bg-accent-soft text-accent-text ring-1 ring-accent" : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg"
             }`}
           >
             <input
@@ -299,7 +256,7 @@ function Choice<T extends string | number>({
           </label>
         ))}
       </div>
-      {hint && <p className="text-xs text-gray-500 mt-2">{hint}</p>}
+      {hint && <p className="text-xs text-subtle mt-2">{hint}</p>}
     </fieldset>
   );
 }
@@ -332,7 +289,8 @@ export function VideoConverter() {
   );
   return (
     <VideoJob
-      actionLabel={target === "mp3" ? "🎵 Extrair áudio em MP3" : `🔄 Converter para ${target.toUpperCase()}`}
+      actionLabel={target === "mp3" ? "Extrair áudio em MP3" : `Converter para ${target.toUpperCase()}`}
+      actionIcon={target === "mp3" ? <AudioLines className="size-5" aria-hidden /> : <Repeat className="size-5" aria-hidden />}
       verb={target === "mp3" ? "Extraindo o áudio" : "Convertendo"}
       optionsKey={target}
       options={options}
@@ -386,7 +344,8 @@ export function VideoCompressor() {
   );
   return (
     <VideoJob
-      actionLabel="🗜️ Comprimir vídeo"
+      actionLabel="Comprimir vídeo"
+      actionIcon={<Minimize2 className="size-5" aria-hidden />}
       verb="Comprimindo"
       optionsKey={`${level}-${maxShort}`}
       options={options}
@@ -414,13 +373,13 @@ export function VideoToGif() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="gif-start" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="gif-start" className="block text-sm font-medium text-fg mb-1">
             Começar em (segundos)
           </label>
           <input id="gif-start" inputMode="decimal" className={inputClass} value={start} onChange={(e) => setStart(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="gif-duration" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="gif-duration" className="block text-sm font-medium text-fg mb-1">
             Duração (até {GIF_MAX_SECONDS} s)
           </label>
           <input
@@ -433,16 +392,17 @@ export function VideoToGif() {
         </div>
       </div>
       <Choice legend="Largura" name="gif-width" value={width} options={GIF_WIDTHS} onChange={setWidth} />
-      <label className="flex items-center gap-2 text-sm text-gray-700">
-        <input type="checkbox" checked={smooth} onChange={(e) => setSmooth(e.target.checked)} className="accent-blue-600" />
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <input type="checkbox" checked={smooth} onChange={(e) => setSmooth(e.target.checked)} className="accent-[var(--accent)]" />
         Mais fluido (15 quadros por segundo, arquivo maior)
       </label>
-      <p className="text-xs text-gray-500">GIF fica pesado rápido: trechos curtos e 480 px costumam ficar abaixo de 5 MB.</p>
+      <p className="text-xs text-subtle">GIF fica pesado rápido: trechos curtos e 480 px costumam ficar abaixo de 5 MB.</p>
     </div>
   );
   return (
     <VideoJob
-      actionLabel="🎞️ Criar GIF"
+      actionLabel="Criar GIF"
+      actionIcon={<Clapperboard className="size-5" aria-hidden />}
       verb="Criando o GIF"
       optionsKey={`${start}-${duration}-${width}-${fps}`}
       options={options}
@@ -509,15 +469,15 @@ export function VideoToAudio() {
           }
         />
       )}
-      <label className="flex items-center gap-2 text-sm text-gray-700">
-        <input type="checkbox" checked={cut} onChange={(e) => setCut(e.target.checked)} className="accent-blue-600" />
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <input type="checkbox" checked={cut} onChange={(e) => setCut(e.target.checked)} className="accent-[var(--accent)]" />
         Extrair só um trecho
       </label>
       {cut && (
         <div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="audio-start" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="audio-start" className="block text-sm font-medium text-fg mb-1">
                 Início
               </label>
               <input
@@ -530,7 +490,7 @@ export function VideoToAudio() {
               />
             </div>
             <div>
-              <label htmlFor="audio-end" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="audio-end" className="block text-sm font-medium text-fg mb-1">
                 Fim
               </label>
               <input
@@ -543,14 +503,15 @@ export function VideoToAudio() {
               />
             </div>
           </div>
-          <p className="text-xs text-gray-500 mt-2">Use minutos:segundos, como 1:30. Deixe o fim vazio para ir até o final do vídeo.</p>
+          <p className="text-xs text-subtle mt-2">Use minutos:segundos, como 1:30. Deixe o fim vazio para ir até o final do vídeo.</p>
         </div>
       )}
     </div>
   );
   return (
     <VideoJob
-      actionLabel={`🎵 Extrair áudio em ${format.toUpperCase()}`}
+      actionLabel={`Extrair áudio em ${format.toUpperCase()}`}
+      actionIcon={<AudioLines className="size-5" aria-hidden />}
       verb="Extraindo o áudio"
       optionsKey={`${format}-${quality}-${cut}-${start}-${end}`}
       options={options}

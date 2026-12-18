@@ -1,3 +1,4 @@
+import { Calculator } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
   ANO_TABELAS,
@@ -76,7 +77,7 @@ function irDetalhe(ir: IrrfResultado) {
 
 function InssFaixas({ inss }: { inss: InssResultado }) {
   return (
-    <table className="w-full text-xs text-gray-600 mt-2">
+    <table className="w-full text-xs text-muted mt-2">
       <thead>
         <tr className="text-left">
           <th className="py-1 font-medium">Faixa do salário</th>
@@ -86,7 +87,7 @@ function InssFaixas({ inss }: { inss: InssResultado }) {
       </thead>
       <tbody>
         {inss.faixas.map((f, i) => (
-          <tr key={i} className="border-t border-gray-100">
+          <tr key={i} className="border-t border-line">
             <td className="py-1">
               {formatBRL(f.de)} a {formatBRL(f.ate)}
             </td>
@@ -101,9 +102,9 @@ function InssFaixas({ inss }: { inss: InssResultado }) {
 
 function ComoFoiCalculado({ inss, ir }: { inss: InssResultado; ir: IrrfResultado }) {
   return (
-    <details className="rounded-lg border border-gray-200 bg-white p-4 text-sm">
-      <summary className="cursor-pointer font-medium text-gray-800">Como o cálculo foi feito</summary>
-      <div className="mt-3 space-y-3 text-gray-700">
+    <details className="rounded-lg border border-line bg-surface p-4 text-sm">
+      <summary className="cursor-pointer font-medium text-fg">Como o cálculo foi feito</summary>
+      <div className="mt-3 space-y-3 text-muted">
         <div>
           <strong>INSS:</strong> cada alíquota vale só para a parte do salário dentro da faixa.
           {inss.noTeto && " O salário passou do teto, então o INSS é o máximo."} Alíquota efetiva: {percent(inss.aliquotaEfetiva)}.
@@ -178,11 +179,11 @@ export function SalarioLiquido() {
         <Field id="outros" label="Outros descontos (opcional)" hint="Plano de saúde, vale-refeição, empréstimo consignado etc.">
           <MoneyInput id="outros" value={outros} onChange={setOutros} />
         </Field>
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={vt} onChange={(e) => setVt(e.target.checked)} className="w-4 h-4" />
           Descontar vale-transporte (6% do salário)
         </label>
-        <SubmitButton>🧮 Calcular salário líquido</SubmitButton>
+        <SubmitButton icon={<Calculator className="size-5" aria-hidden />}>Calcular salário líquido</SubmitButton>
       </form>
       <ErrorBox message={error} />
       {result && (
@@ -238,7 +239,7 @@ export function DecimoTerceiro() {
           </Field>
           <DependentesField value={dependentes} onChange={setDependentes} />
         </div>
-        <SubmitButton>🧮 Calcular 13º salário</SubmitButton>
+        <SubmitButton icon={<Calculator className="size-5" aria-hidden />}>Calcular 13º salário</SubmitButton>
       </form>
       <ErrorBox message={error} />
       {result && (
@@ -315,7 +316,7 @@ export function Ferias() {
           </Field>
         </div>
         <DependentesField value={dependentes} onChange={setDependentes} />
-        <SubmitButton>🧮 Calcular férias</SubmitButton>
+        <SubmitButton icon={<Calculator className="size-5" aria-hidden />}>Calcular férias</SubmitButton>
       </form>
       <ErrorBox message={error} />
       {result && (
@@ -453,8 +454,8 @@ export function Rescisao() {
             </select>
           </Field>
         </div>
-        <details className="rounded-lg border border-gray-200 p-4">
-          <summary className="cursor-pointer text-sm font-medium text-gray-700">Mais opções (FGTS, 13º adiantado, dependentes)</summary>
+        <details className="rounded-lg border border-line p-4">
+          <summary className="cursor-pointer text-sm font-medium text-fg">Mais opções (FGTS, 13º adiantado, dependentes)</summary>
           <div className="mt-4 space-y-4">
             <Field id="fgts" label="Saldo do FGTS (opcional)" hint="Veja no app FGTS. Sem ele, o saldo e a multa são estimados.">
               <MoneyInput id="fgts" value={fgts} onChange={setFgts} />
@@ -465,7 +466,7 @@ export function Rescisao() {
             <DependentesField value={dependentes} onChange={setDependentes} />
           </div>
         </details>
-        <SubmitButton>🧮 Calcular rescisão</SubmitButton>
+        <SubmitButton icon={<Calculator className="size-5" aria-hidden />}>Calcular rescisão</SubmitButton>
       </form>
       <ErrorBox message={error} />
       {result && (
@@ -484,7 +485,7 @@ export function Rescisao() {
             ]}
           />
           {(result.fgts.multa > 0 || result.fgts.saque > 0) && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 space-y-1">
+            <div className="space-y-1 rounded-xl border border-accent/25 bg-accent-soft p-4 text-sm text-fg">
               <p className="font-semibold">FGTS</p>
               <p>
                 Saldo {result.fgts.saldoEstimado ? "estimado" : "informado"} com o depósito da rescisão: {formatBRL(result.fgts.saldo)}
@@ -497,14 +498,14 @@ export function Rescisao() {
                 {result.fgts.saquePercentual === 1 ? `, mais a multa (total de ${formatBRL(result.fgts.saque + result.fgts.multa)})` : ""}.
               </p>
               {result.fgts.saldoEstimado && (
-                <p className="text-xs text-blue-800">
+                <p className="text-xs text-accent-text">
                   Estimativa sem correção e sem depósitos de horas extras. Para um valor exato, informe o saldo em &quot;Mais opções&quot;.
                 </p>
               )}
-              <p className="text-xs text-blue-800">Quem optou pelo saque-aniversário só saca a multa.</p>
+              <p className="text-xs text-accent-text">Quem optou pelo saque-aniversário só saca a multa.</p>
             </div>
           )}
-          <ul className="text-sm text-gray-700 space-y-1 list-disc pl-5">
+          <ul className="text-sm text-muted space-y-1 list-disc pl-5">
             <li>Tempo de casa: {result.anos} ano(s) completo(s).</li>
             {result.diasAviso > 0 && (
               <li>

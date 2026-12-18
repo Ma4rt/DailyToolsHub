@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ADSENSE_CLIENT, ADSENSE_SLOT, ADS_VISIBLE } from "../monetization/config";
 import { offersFor } from "../monetization/offers";
@@ -23,7 +24,7 @@ export function AdSlot({ className = "" }: { className?: string }) {
   if (!ADS_VISIBLE) return null;
   return (
     <aside className={`text-center ${className}`} aria-label="Publicidade">
-      <p className="text-[11px] uppercase tracking-wide text-gray-400 mb-1">Publicidade</p>
+      <p className="mb-1 text-[11px] uppercase tracking-wide text-subtle">Publicidade</p>
       <ins
         className="adsbygoogle"
         style={{ display: "block", minHeight: 100 }}
@@ -43,25 +44,26 @@ export function Offers({ slug }: { slug: string }) {
   return (
     <section className="mt-8 space-y-3" aria-label="Indicações de parceiros">
       {offers.map((offer) => (
-        <div key={offer.id} className="rounded-xl border border-amber-200 bg-amber-50 p-5 sm:flex sm:items-center sm:gap-6">
+        <div key={offer.id} className="rounded-2xl border border-warning-line bg-warning-soft p-5 sm:flex sm:items-center sm:gap-6">
           <div className="flex-1">
-            <p className="text-[11px] uppercase tracking-wide text-amber-700 mb-1">
+            <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-warning">
               Patrocinado{offer.partner ? ` · ${offer.partner}` : ""}
             </p>
-            <p className="font-semibold text-gray-900">{offer.title}</p>
-            <p className="text-sm text-gray-700 mt-1">{offer.text}</p>
+            <p className="font-semibold text-fg">{offer.title}</p>
+            <p className="mt-1 text-sm text-muted">{offer.text}</p>
           </div>
           <a
             href={offer.url}
             target="_blank"
             rel="sponsored noopener"
-            className="mt-4 sm:mt-0 inline-block w-full sm:w-auto text-center bg-amber-500 hover:bg-amber-600 text-white font-medium py-3 px-5 rounded-lg transition-colors"
+            className="mt-4 inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-fg px-5 py-3 font-medium text-canvas transition-opacity hover:opacity-85 sm:mt-0 sm:w-auto"
           >
-            {offer.cta} ↗
+            {offer.cta}
+            <ExternalLink className="size-4" aria-hidden />
           </a>
         </div>
       ))}
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-subtle">
         Podemos receber uma comissão se você contratar pelo link, sem custo extra para você. Isso ajuda a manter as
         ferramentas grátis.
       </p>

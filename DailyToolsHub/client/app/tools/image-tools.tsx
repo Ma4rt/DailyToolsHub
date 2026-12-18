@@ -18,61 +18,13 @@ import {
   type OutputFormat,
   type ResizeSpec,
 } from "../lib/image";
-import { inputClass } from "../components/ui";
-
-const button =
-  "w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold";
+import { Archive, CircleAlert, Download, Images, Minimize2, Repeat, Scaling, Smartphone } from "lucide-react";
+import { FileDrop, PrivacyNote, ProgressBar } from "../components/files";
+import { Busy, ErrorBox, inputClass, primaryButton, secondaryButton } from "../components/ui";
 
 type Output = { blob: Blob; name: string; width: number; height: number; note?: string };
 type Result = { id: number; source: File; output?: Output; url?: string; error?: string };
 let nextId = 1;
-
-function ImagePicker({ onFiles }: { onFiles: (files: File[]) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const pick = (list: FileList | null) => {
-    const files = Array.from(list ?? []).filter(isImageFile);
-    if (files.length) onFiles(files);
-  };
-  return (
-    <div
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        pick(e.dataTransfer.files);
-      }}
-      className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-        dragging ? "border-blue-500 bg-blue-50" : "border-gray-300"
-      }`}
-    >
-      <input
-        ref={input}
-        type="file"
-        accept="image/*,.heic,.heif"
-        multiple
-        className="hidden"
-        data-testid="image-input"
-        onChange={(e) => {
-          pick(e.target.files);
-          e.target.value = "";
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        className="inline-flex items-center gap-2 bg-fg text-canvas px-5 py-2.5 rounded-lg hover:opacity-85"
-      >
-        📂 Escolher imagens
-      </button>
-      <p className="text-sm text-gray-500 mt-2">ou arraste as imagens para cá (uma ou várias)</p>
-    </div>
-  );
-}
 
 /**
  * Lista de imagens + botão de processar + resultados com download individual ou em .zip.
@@ -80,6 +32,7 @@ function ImagePicker({ onFiles }: { onFiles: (files: File[]) => void }) {
  */
 function ImageBatch({
   actionLabel,
+  actionIcon,
   zipName,
   optionsKey,
   options,
@@ -87,6 +40,7 @@ function ImageBatch({
   validate,
 }: {
   actionLabel: string;
+  actionIcon: ReactNode;
   zipName: string;
   optionsKey: string;
   options: ReactNode;
@@ -150,12 +104,21 @@ function ImageBatch({
 
   return (
     <div className="space-y-5">
-      <ImagePicker onFiles={add} />
+      <FileDrop
+        accept="image/*,.heic,.heif"
+        multiple
+        filter={isImageFile}
+        onFiles={add}
+        label="Escolher imagens"
+        hint="ou arraste as imagens para cá (uma ou várias)"
+        icon={<Images className="size-6" strokeWidth={1.75} />}
+        testId="image-input"
+      />
 
       {files.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-medium text-gray-700">
+            <p className="text-sm font-medium text-fg">
               {files.length} {files.length === 1 ? "imagem selecionada" : "imagens selecionadas"}
             </p>
             <button
@@ -165,17 +128,17 @@ function ImageBatch({
                 clearResults();
                 setFiles([]);
               }}
-              className="text-sm text-red-600 hover:underline disabled:opacity-50"
+              className="text-sm text-danger hover:underline disabled:opacity-50"
             >
               Limpar
             </button>
           </div>
           {results.length === 0 && (
-            <ul className="text-sm text-gray-600 space-y-1 max-h-40 overflow-y-auto">
+            <ul className="text-sm text-muted space-y-1 max-h-40 overflow-y-auto">
               {files.map((f, i) => (
                 <li key={i} className="flex justify-between gap-3">
                   <span className="truncate">{f.name}</span>
-                  <span className="shrink-0 text-gray-400">{formatBytes(f.size)}</span>
+                  <span className="shrink-0 text-subtle">{formatBytes(f.size)}</span>
                 </li>
               ))}
             </ul>
@@ -185,16 +148,14 @@ function ImageBatch({
 
       {options}
 
-      <button type="button" className={button} disabled={busy || files.length === 0} onClick={run}>
-        {busy ? `⏳ Processando ${progress} de ${files.length}...` : actionLabel}
+      <button type="button" className={primaryButton} disabled={busy || files.length === 0} onClick={run}>
+        <Busy busy={busy} busyText={`Processando ${progress} de ${files.length}...`} icon={actionIcon}>
+          {actionLabel}
+        </Busy>
       </button>
+      {busy && files.length > 1 && <ProgressBar value={((progress - 1) / files.length) * 100} label="Progresso das imagens" />}
 
-      {error && (
-        <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 flex gap-2">
-          <span aria-hidden>❌</span>
-          <span>{error}</span>
-        </div>
-      )}
+      <ErrorBox message={error} />
 
       {results.length > 0 && (
         <div className="space-y-3" data-testid="image-results">
@@ -202,20 +163,15 @@ function ImageBatch({
             <ResultRow key={r.id} result={r} />
           ))}
           {!busy && ok.length > 1 && (
-            <button
-              type="button"
-              onClick={downloadZip}
-              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 font-semibold"
-            >
-              📦 Baixar todas ({ok.length}) em .zip
+            <button type="button" onClick={downloadZip} className={primaryButton}>
+              <Archive className="size-5" aria-hidden />
+              Baixar todas ({ok.length}) em .zip
             </button>
           )}
         </div>
       )}
 
-      <p className="text-xs text-gray-500 text-center">
-        🔒 Processado no seu navegador: suas imagens não são enviadas para nenhum servidor.
-      </p>
+      <PrivacyNote>Processado no seu navegador: suas imagens não são enviadas para nenhum servidor.</PrivacyNote>
     </div>
   );
 }
@@ -223,22 +179,25 @@ function ImageBatch({
 function ResultRow({ result }: { result: Result }) {
   if (result.error || !result.output) {
     return (
-      <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
-        ❌ <strong>{result.source.name}</strong>: {result.error}
+      <div role="alert" className="flex gap-2 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">
+        <CircleAlert className="mt-px size-4 shrink-0" aria-hidden />
+        <span className="min-w-0">
+          <strong className="break-all">{result.source.name}</strong>: {result.error}
+        </span>
       </div>
     );
   }
   const { output, source } = result;
   const change = sizeChange(source.size, output.blob.size);
   return (
-    <div className="flex items-center gap-3 border border-gray-200 rounded-lg p-3">
-      <img src={result.url} alt="" className="w-14 h-14 object-cover rounded bg-gray-100 shrink-0" />
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 motion-safe:animate-[result-in_0.25s_ease-out]">
+      <img src={result.url} alt="" className="size-14 shrink-0 rounded-lg border border-line bg-surface-2 object-cover" />
       <div className="flex-1 min-w-0 text-sm">
-        <p className="font-medium text-gray-900 truncate">{output.name}</p>
-        <p className="text-gray-600">
+        <p className="font-medium text-fg truncate">{output.name}</p>
+        <p className="text-muted">
           {formatBytes(source.size)} → <strong>{formatBytes(output.blob.size)}</strong>
           {change !== 0 && (
-            <span className={change < 0 ? "text-green-700" : "text-amber-700"}>
+            <span className={change < 0 ? "text-success" : "text-warning"}>
               {" "}
               ({change > 0 ? "+" : ""}
               {change}%)
@@ -246,13 +205,10 @@ function ResultRow({ result }: { result: Result }) {
           )}{" "}
           · {output.width}×{output.height} px
         </p>
-        {output.note && <p className="text-xs text-gray-500 mt-0.5">{output.note}</p>}
+        {output.note && <p className="text-xs text-subtle mt-0.5">{output.note}</p>}
       </div>
-      <button
-        type="button"
-        onClick={() => saveBlob(output.blob, output.name)}
-        className="shrink-0 bg-blue-600 text-white text-sm px-4 py-2 rounded-lg hover:bg-blue-700"
-      >
+      <button type="button" onClick={() => saveBlob(output.blob, output.name)} className={`${secondaryButton} shrink-0`}>
+        <Download className="size-4" aria-hidden />
         Baixar
       </button>
     </div>
@@ -269,7 +225,7 @@ function useWebpSupport() {
 function QualitySlider({ value, onChange, hint }: { value: number; onChange: (v: number) => void; hint: string }) {
   return (
     <div>
-      <label htmlFor="quality" className="flex justify-between text-sm font-medium text-gray-700 mb-1">
+      <label htmlFor="quality" className="flex justify-between text-sm font-medium text-fg mb-1">
         <span>Qualidade</span>
         <span>{value}%</span>
       </label>
@@ -281,9 +237,9 @@ function QualitySlider({ value, onChange, hint }: { value: number; onChange: (v:
         step={5}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-blue-600"
+        className="w-full accent-[var(--accent)]"
       />
-      <p className="text-xs text-gray-500 mt-1">{hint}</p>
+      <p className="text-xs text-subtle mt-1">{hint}</p>
     </div>
   );
 }
@@ -322,22 +278,25 @@ export function ImageConverter({ heicPage = false }: { heicPage?: boolean }) {
   const options = (
     <div className="space-y-4">
       {heicPage && (
-        <p className="text-sm text-gray-600 bg-blue-50 border border-blue-100 rounded-lg p-3">
-          📱 Escolha as fotos .HEIC do iPhone. Na primeira conversão o site carrega o leitor de HEIC (cerca de 0,7 MB); as
-          próximas são mais rápidas.
+        <p className="flex gap-2.5 rounded-xl border border-accent/25 bg-accent-soft p-3 text-sm text-fg">
+          <Smartphone className="mt-px size-4 shrink-0 text-accent-text" aria-hidden />
+          <span>
+            Escolha as fotos .HEIC do iPhone. Na primeira conversão o site carrega o leitor de HEIC (cerca de 0,7 MB); as
+            próximas são mais rápidas.
+          </span>
         </p>
       )}
       <fieldset>
-        <legend className="block text-sm font-medium text-gray-700 mb-2">Converter para</legend>
+        <legend className="block text-sm font-medium text-fg mb-2">Converter para</legend>
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(FORMATS) as OutputFormat[]).map((key) => {
             const disabled = key === "webp" && !webpOk;
             return (
               <label
                 key={key}
-                className={`text-center border rounded-lg py-2.5 cursor-pointer font-semibold ${
-                  format === key ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-300 text-gray-700"
-                } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
+                className={`cursor-pointer rounded-xl border py-2.5 text-center font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40 ${
+                  format === key ? "border-accent bg-accent-soft text-accent-text ring-1 ring-accent" : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg"
+                } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
               >
                 <input
                   type="radio"
@@ -353,7 +312,7 @@ export function ImageConverter({ heicPage = false }: { heicPage?: boolean }) {
             );
           })}
         </div>
-        <p className="text-xs text-gray-500 mt-2">
+        <p className="text-xs text-subtle mt-2">
           {format === "jpeg" && "JPG: ideal para fotos, arquivo menor. Fundo transparente vira branco."}
           {format === "png" && "PNG: mantém transparência e texto nítido, mas o arquivo é maior."}
           {format === "webp" && "WEBP: arquivo menor que JPG com a mesma qualidade e aceita transparência."}
@@ -368,7 +327,8 @@ export function ImageConverter({ heicPage = false }: { heicPage?: boolean }) {
 
   return (
     <ImageBatch
-      actionLabel={`🔄 Converter para ${FORMATS[format].label}`}
+      actionLabel={`Converter para ${FORMATS[format].label}`}
+      actionIcon={<Repeat className="size-5" aria-hidden />}
       zipName={`imagens-${FORMATS[format].ext}.zip`}
       optionsKey={`${format}-${quality}`}
       options={options}
@@ -437,7 +397,7 @@ export function ImageCompressor() {
         hint="75% costuma diminuir bastante sem diferença visível. Abaixo de 60% podem aparecer borrões."
       />
       <div>
-        <label htmlFor="max-side" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="max-side" className="block text-sm font-medium text-fg mb-1">
           Tamanho máximo (lado maior)
         </label>
         <select id="max-side" value={maxSide} onChange={(e) => setMaxSide(Number(e.target.value))} className={inputClass}>
@@ -447,7 +407,7 @@ export function ImageCompressor() {
             </option>
           ))}
         </select>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-xs text-subtle mt-1">
           Fotos de celular têm 4000 px ou mais. Para enviar por e-mail, WhatsApp ou formulários, 1920 px é suficiente.
         </p>
       </div>
@@ -456,7 +416,8 @@ export function ImageCompressor() {
 
   return (
     <ImageBatch
-      actionLabel="📉 Comprimir"
+      actionLabel="Comprimir"
+      actionIcon={<Minimize2 className="size-5" aria-hidden />}
       zipName="imagens-comprimidas.zip"
       optionsKey={`${quality}-${maxSide}`}
       options={options}
@@ -506,7 +467,8 @@ export function ImageResizer() {
     <button
       type="button"
       onClick={() => setMode(key)}
-      className={`flex-1 py-2 rounded-lg font-medium ${mode === key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700"}`}
+      aria-pressed={mode === key}
+      className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${mode === key ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"}`}
     >
       {label}
     </button>
@@ -514,7 +476,7 @@ export function ImageResizer() {
 
   const options = (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <div className="flex gap-1 rounded-xl bg-surface-2 p-1">
         {tab("pixels", "Em pixels")}
         {tab("percent", "Em porcentagem")}
       </div>
@@ -522,34 +484,34 @@ export function ImageResizer() {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="width" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="width" className="block text-sm font-medium text-fg mb-1">
                 Largura (px)
               </label>
               <input id="width" type="number" min={1} inputMode="numeric" value={width} onChange={(e) => setWidth(e.target.value)} placeholder="ex.: 800" className={inputClass} />
             </div>
             <div>
-              <label htmlFor="height" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="height" className="block text-sm font-medium text-fg mb-1">
                 Altura (px)
               </label>
               <input id="height" type="number" min={1} inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value)} placeholder="automática" className={inputClass} />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-gray-700">
-            <input type="checkbox" checked={keepRatio} onChange={(e) => setKeepRatio(e.target.checked)} className="w-4 h-4 accent-blue-600" />
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <input type="checkbox" checked={keepRatio} onChange={(e) => setKeepRatio(e.target.checked)} className="w-4 h-4 accent-[var(--accent)]" />
             Manter proporção (a imagem não fica esticada)
           </label>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-subtle">
             Preencha só a largura ou só a altura e a outra medida é calculada sozinha. Com as duas e a proporção mantida, a
             imagem cabe dentro desse tamanho.
           </p>
         </div>
       ) : (
         <div>
-          <label htmlFor="percent" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="percent" className="block text-sm font-medium text-fg mb-1">
             Porcentagem do tamanho original
           </label>
           <input id="percent" type="number" min={1} max={400} inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} className={inputClass} />
-          <p className="text-xs text-gray-500 mt-1">50% = metade da largura e da altura. Acima de 100% aumenta a imagem (sem ganhar nitidez).</p>
+          <p className="text-xs text-subtle mt-1">50% = metade da largura e da altura. Acima de 100% aumenta a imagem (sem ganhar nitidez).</p>
         </div>
       )}
     </div>
@@ -557,7 +519,8 @@ export function ImageResizer() {
 
   return (
     <ImageBatch
-      actionLabel="📐 Redimensionar"
+      actionLabel="Redimensionar"
+      actionIcon={<Scaling className="size-5" aria-hidden />}
       zipName="imagens-redimensionadas.zip"
       optionsKey={`${mode}-${percent}-${width}-${height}-${keepRatio}`}
       options={options}

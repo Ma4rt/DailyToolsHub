@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { contarDiasUteis, formatarData, somarDiasUteis, type Feriado } from "../lib/dias-uteis";
 import { BigResult, ErrorBox, Field, inputClass, Note, SubmitButton } from "../components/ui";
@@ -5,18 +6,18 @@ import { BigResult, ErrorBox, Field, inputClass, Note, SubmitButton } from "../c
 type Modo = "contar" | "somar";
 
 function ListaFeriados({ feriados }: { feriados: Feriado[] }) {
-  if (feriados.length === 0) return <p className="text-sm text-gray-600">Nenhum feriado nacional em dia de semana nesse período.</p>;
+  if (feriados.length === 0) return <p className="text-sm text-muted">Nenhum feriado nacional em dia de semana nesse período.</p>;
   return (
     <div>
-      <p className="text-sm font-medium text-gray-700 mb-2">Feriados descontados ({feriados.length})</p>
-      <ul className="text-sm text-gray-700 divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white max-h-72 overflow-auto">
+      <p className="text-sm font-medium text-fg mb-2">Feriados descontados ({feriados.length})</p>
+      <ul className="text-sm text-muted divide-y divide-line rounded-lg border border-line bg-surface max-h-72 overflow-auto">
         {feriados.map((f) => (
           <li key={f.data} className="px-4 py-2 flex justify-between gap-4">
             <span>
               {f.nome}
-              {f.facultativo && <span className="text-xs text-gray-500"> (ponto facultativo)</span>}
+              {f.facultativo && <span className="text-xs text-subtle"> (ponto facultativo)</span>}
             </span>
-            <span className="tabular-nums whitespace-nowrap text-gray-600">{formatarData(f.data)}</span>
+            <span className="tabular-nums whitespace-nowrap text-muted">{formatarData(f.data)}</span>
           </li>
         ))}
       </ul>
@@ -57,11 +58,11 @@ export function DiasUteis() {
   };
 
   const tabClass = (ativo: boolean) =>
-    `flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${ativo ? "bg-white shadow text-blue-700" : "text-gray-600 hover:text-gray-900"}`;
+    `flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${ativo ? "bg-surface shadow text-accent-text" : "text-muted hover:text-fg"}`;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-lg" role="tablist">
+      <div className="flex gap-1 bg-surface-2 p-1 rounded-lg" role="tablist">
         <button type="button" role="tab" aria-selected={modo === "contar"} className={tabClass(modo === "contar")} onClick={() => trocarModo("contar")}>
           Contar entre datas
         </button>
@@ -94,23 +95,23 @@ export function DiasUteis() {
           )}
         </div>
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2 text-sm text-muted">
             <input type="checkbox" checked={sabadoUtil} onChange={(e) => setSabadoUtil(e.target.checked)} className="w-4 h-4" />
             Contar sábado como dia útil
           </label>
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2 text-sm text-muted">
             <input type="checkbox" checked={facultativos} onChange={(e) => setFacultativos(e.target.checked)} className="w-4 h-4" />
             Descontar também Carnaval e Corpus Christi (pontos facultativos; bancos fecham no Carnaval)
           </label>
         </div>
-        <SubmitButton>📅 {modo === "contar" ? "Contar dias úteis" : "Calcular data"}</SubmitButton>
+        <SubmitButton icon={<CalendarDays className="size-5" aria-hidden />}>{modo === "contar" ? "Contar dias úteis" : "Calcular data"}</SubmitButton>
       </form>
       <ErrorBox message={error} />
 
       {contagem && (
         <div className="space-y-4">
           <BigResult label="Dias úteis" value={String(contagem.uteis)} tone="blue" />
-          <p className="text-sm text-gray-700 text-center">
+          <p className="text-sm text-muted text-center">
             {contagem.corridos} dias corridos, {contagem.fimsDeSemana} {sabadoUtil ? "domingos" : "dias de fim de semana"} e{" "}
             {contagem.feriados.length} feriado(s). As duas datas entram na contagem.
             {contagem.invertido && " (As datas foram invertidas para fazer a conta.)"}
@@ -122,7 +123,7 @@ export function DiasUteis() {
       {soma && (
         <div className="space-y-4">
           <BigResult label={`${dias} dia(s) útil(eis) depois`} value={formatarData(soma.data, true)} tone="blue" />
-          <p className="text-sm text-gray-700 text-center">
+          <p className="text-sm text-muted text-center">
             {soma.corridos} dias corridos. A data inicial não conta: a contagem começa no dia seguinte, como nos prazos.
           </p>
           <ListaFeriados feriados={soma.feriados} />

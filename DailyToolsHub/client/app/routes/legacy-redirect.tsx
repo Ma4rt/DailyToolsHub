@@ -18,8 +18,8 @@ export default function LegacyUtilities() {
     navigate(slug ? `/${slug}` : "/#consultas", { replace: true });
   }, [navigate]);
   return (
-    <main className="container mx-auto px-4 py-16 text-center text-gray-600">
-      Redirecionando... Se nada acontecer, <Link to="/" className="text-blue-600 underline">volte para a página inicial</Link>.
+    <main className="container mx-auto px-4 py-16 text-center text-muted">
+      Redirecionando... Se nada acontecer, <Link to="/" className="text-accent-text underline">volte para a página inicial</Link>.
     </main>
   );
 }
