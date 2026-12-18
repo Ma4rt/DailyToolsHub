@@ -77,15 +77,7 @@ export type ConvertTarget = "mp4" | "webm" | "mp3";
 export function convertJob(inputPath: string, fileName: string, info: ProbeInfo, target: ConvertTarget): Job {
   const base = baseName(fileName);
   const exp = info.duration;
-  if (target === "mp3") {
-    if (!info.audio) throw new Error("Este vídeo não tem áudio para extrair.");
-    return {
-      args: ["-i", inputPath, "-vn", "-c:a", "libmp3lame", "-q:a", "2", `${base}.mp3`],
-      outName: `${base}.mp3`,
-      mime: "audio/mpeg",
-      expectedSeconds: exp,
-    };
-  }
+  if (target === "mp3") return audioJob(inputPath, fileName, info, { format: "mp3", quality: "alta" });
   if (!info.video) throw new Error("Não encontramos imagem neste arquivo. Ele é mesmo um vídeo?");
   const audioCodec = info.audio?.codec ?? null;
   if (target === "mp4") {
@@ -131,6 +123,109 @@ export function convertJob(inputPath: string, fileName: string, info: ProbeInfo,
 
 function tallerThan(info: ProbeInfo, short: number) {
   return !!info.video && Math.min(info.video.width, info.video.height) > short;
+}
+
+/**
+ * "1:30" → 90, "1:02:03" → 3723, "90" ou "1,5" → segundos. Vazio → null. Inválido → NaN.
+ * Usado nos campos de início e fim do trecho.
+ */
+export function parseClock(text: string): number | null {
+  const t = text.trim().replace(",", ".");
+  if (!t) return null;
+  const parts = t.split(":");
+  if (parts.length > 3 || !parts.every((p, i) => (i === parts.length - 1 ? /^\d+(\.\d+)?$/ : /^\d+$/).test(p))) return NaN;
+  const nums = parts.map(Number);
+  // minutos e segundos depois de ":" vão até 59
+  if (nums.slice(1).some((n) => n >= 60)) return NaN;
+  return nums.reduce((total, n) => total * 60 + n, 0);
+}
+
+export type AudioFormat = "mp3" | "m4a" | "wav" | "ogg";
+export type AudioQuality = "normal" | "alta" | "maxima";
+
+/** Taxa de bits do MP3 por qualidade. Os outros formatos copiam o original ou usam uma taxa fixa. */
+export const MP3_BITRATES: Record<AudioQuality, string> = { normal: "128k", alta: "192k", maxima: "320k" };
+
+const AUDIO_MIME: Record<AudioFormat, string> = {
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+};
+
+/** WAV sem compressão ocupa ~10 MB por minuto: acima disso falta memória. */
+export const WAV_MAX_SECONDS = 3600;
+
+export type AudioOptions = {
+  format: AudioFormat;
+  /** Só para MP3. */
+  quality?: AudioQuality;
+  /** Trecho em segundos; end null = até o fim. */
+  trim?: { start: number; end: number | null } | null;
+};
+
+/**
+ * Extrair o áudio. M4A e OGG copiam o som original quando ele já está em AAC ou Opus
+ * (instantâneo e sem perda); senão, e nos outros formatos, recodifica.
+ */
+export function audioJob(inputPath: string, fileName: string, info: ProbeInfo, opts: AudioOptions): Job {
+  if (!info.audio) throw new Error("Este vídeo não tem áudio para extrair.");
+  const { format, quality } = opts;
+
+  let start = 0;
+  let duration: number | null = null;
+  if (opts.trim) {
+    const { start: s, end } = opts.trim;
+    if (!Number.isFinite(s) || (end !== null && !Number.isFinite(end))) {
+      throw new Error("Escreva o início e o fim como 1:30 (minutos:segundos) ou só os segundos.");
+    }
+    if (s < 0) throw new Error("O início não pode ser negativo.");
+    if (info.duration && s >= info.duration) {
+      throw new Error(`O vídeo tem ${formatDuration(info.duration)}: escolha um início antes disso.`);
+    }
+    if (end !== null && end <= s) throw new Error("O fim do trecho precisa ser depois do início.");
+    start = s;
+    if (end !== null) duration = (info.duration ? Math.min(end, info.duration) : end) - s;
+  }
+  const trimmed = start > 0 || duration !== null;
+  const trimArgs = [...(start > 0 ? ["-ss", String(start)] : []), ...(duration !== null ? ["-t", String(duration)] : [])];
+  const expectedSeconds = duration ?? (info.duration !== null ? info.duration - start : null);
+
+  if (format === "wav" && expectedSeconds !== null && expectedSeconds > WAV_MAX_SECONDS) {
+    throw new Error("Em WAV, mais de 1 hora de áudio passa de 600 MB e o navegador não aguenta. Escolha um trecho menor ou outro formato.");
+  }
+
+  const out = `${baseName(fileName)}${trimmed ? "-trecho" : ""}.${format}`;
+  const source = info.audio.codec;
+  let codec: string[];
+  let note: string | undefined;
+  if (format === "mp3") {
+    codec = ["-c:a", "libmp3lame", "-b:a", MP3_BITRATES[quality ?? "alta"]];
+  } else if (format === "wav") {
+    codec = ["-c:a", "pcm_s16le"];
+    note = "WAV não tem compressão: o arquivo fica grande, mas com a qualidade do original.";
+  } else if (format === "m4a") {
+    if (source === "aac") {
+      codec = ["-c:a", "copy"];
+      note = "O áudio já estava em AAC: copiamos o som original, sem perder qualidade.";
+    } else {
+      codec = ["-c:a", "aac", "-b:a", "192k"];
+    }
+  } else if (source === "opus") {
+    codec = ["-c:a", "copy"];
+    note = "O áudio já estava em Opus: copiamos o som original, sem perder qualidade.";
+  } else {
+    codec = ["-c:a", "libopus", "-b:a", "128k"];
+  }
+
+  return {
+    // -ss antes do -i: pula direto para o trecho sem ler o vídeo desde o começo
+    args: [...trimArgs, "-i", inputPath, "-map", "0:a:0", "-vn", "-sn", "-dn", ...codec, ...(format === "m4a" ? MP4_FLAGS : []), out],
+    outName: out,
+    mime: AUDIO_MIME[format],
+    expectedSeconds,
+    note,
+  };
 }
 
 export type CompressLevel = "leve" | "media" | "forte";

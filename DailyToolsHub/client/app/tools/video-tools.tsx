@@ -3,6 +3,7 @@ import { saveBlob } from "../lib/api";
 import { formatBytes } from "../lib/pdf";
 import { sizeChange } from "../lib/image";
 import {
+  audioJob,
   CanceledError,
   cancelFfmpegBrowser,
   compressJob,
@@ -11,8 +12,11 @@ import {
   GIF_MAX_SECONDS,
   gifJob,
   MAX_VIDEO_BYTES,
+  parseClock,
   runVideoJobBrowser,
   WARN_VIDEO_BYTES,
+  type AudioFormat,
+  type AudioQuality,
   type CompressLevel,
   type ConvertTarget,
   type Job,
@@ -448,6 +452,115 @@ export function VideoToGif() {
         if (!Number.isFinite(s) || !Number.isFinite(d)) throw new Error("Use apenas números no início e na duração.");
         return gifJob(path, name, info, { start: s, duration: d, width, fps });
       }}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------- Extrair áudio
+
+const AUDIO_FORMATS: { value: AudioFormat; label: string }[] = [
+  { value: "mp3", label: "MP3" },
+  { value: "m4a", label: "M4A" },
+  { value: "wav", label: "WAV" },
+  { value: "ogg", label: "OGG" },
+];
+const MP3_QUALITIES: { value: AudioQuality; label: string }[] = [
+  { value: "normal", label: "128 kbps" },
+  { value: "alta", label: "192 kbps" },
+  { value: "maxima", label: "320 kbps" },
+];
+
+export function VideoToAudio() {
+  const [format, setFormat] = useState<AudioFormat>("mp3");
+  const [quality, setQuality] = useState<AudioQuality>("alta");
+  const [cut, setCut] = useState(false);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const options = (
+    <div className="space-y-4">
+      <Choice
+        legend="Formato do áudio"
+        name="audio-format"
+        value={format}
+        options={AUDIO_FORMATS}
+        onChange={setFormat}
+        hint={
+          <>
+            {format === "mp3" && "MP3: toca em qualquer celular, computador, carro e aplicativo."}
+            {format === "m4a" && "M4A (AAC): o padrão do iPhone. Em vídeos de celular, o som original é copiado na hora, sem perda."}
+            {format === "wav" && "WAV: sem compressão, bom para editar o áudio. Ocupa cerca de 10 MB por minuto."}
+            {format === "ogg" && "OGG (Opus): arquivo pequeno e com ótima qualidade, o mesmo formato dos áudios do WhatsApp."}
+          </>
+        }
+      />
+      {format === "mp3" && (
+        <Choice
+          legend="Qualidade"
+          name="audio-quality"
+          value={quality}
+          options={MP3_QUALITIES}
+          onChange={setQuality}
+          hint={
+            <>
+              {quality === "normal" && "Arquivo menor. Ótimo para voz: aulas, palestras e podcasts."}
+              {quality === "alta" && "Ótimo para música, com arquivo de tamanho médio."}
+              {quality === "maxima" && "A qualidade máxima do MP3, com o maior arquivo."}
+            </>
+          }
+        />
+      )}
+      <label className="flex items-center gap-2 text-sm text-gray-700">
+        <input type="checkbox" checked={cut} onChange={(e) => setCut(e.target.checked)} className="accent-blue-600" />
+        Extrair só um trecho
+      </label>
+      {cut && (
+        <div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="audio-start" className="block text-sm font-medium text-gray-700 mb-1">
+                Início
+              </label>
+              <input
+                id="audio-start"
+                inputMode="decimal"
+                placeholder="0:00"
+                className={inputClass}
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="audio-end" className="block text-sm font-medium text-gray-700 mb-1">
+                Fim
+              </label>
+              <input
+                id="audio-end"
+                inputMode="decimal"
+                placeholder="até o final"
+                className={inputClass}
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 mt-2">Use minutos:segundos, como 1:30. Deixe o fim vazio para ir até o final do vídeo.</p>
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <VideoJob
+      actionLabel={`🎵 Extrair áudio em ${format.toUpperCase()}`}
+      verb="Extraindo o áudio"
+      optionsKey={`${format}-${quality}-${cut}-${start}-${end}`}
+      options={options}
+      makeJob={(path, name, info) =>
+        audioJob(path, name, info, {
+          format,
+          quality,
+          trim: cut ? { start: parseClock(start) ?? 0, end: parseClock(end) } : null,
+        })
+      }
     />
   );
 }

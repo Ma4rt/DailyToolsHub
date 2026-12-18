@@ -227,29 +227,6 @@ def images_to_pdf(files):
     return pdf_buffer
 
 
-def video_to_audio(video_file):
-    from moviepy.editor import VideoFileClip  # import pesado: só quando necessário
-
-    suffix = os.path.splitext(video_file.filename or "")[1] or ".mp4"
-    work_dir = tempfile.mkdtemp(prefix="dth_audio_")
-    video_path = os.path.join(work_dir, "input" + suffix)
-    audio_path = os.path.join(work_dir, "output.mp3")
-    try:
-        video_file.save(video_path)
-        try:
-            clip = VideoFileClip(video_path)
-        except Exception:
-            raise UserError("Não foi possível ler o vídeo. O arquivo pode estar corrompido.")
-        with clip:
-            if clip.audio is None:
-                raise UserError("O vídeo não possui faixa de áudio.")
-            clip.audio.write_audiofile(audio_path, logger=None)
-        with open(audio_path, "rb") as fh:
-            return BytesIO(fh.read())
-    finally:
-        shutil.rmtree(work_dir, ignore_errors=True)
-
-
 # ---------------------------------------------------------------------------
 # Compressão de PDF (recomprime as imagens internas)
 # ---------------------------------------------------------------------------
@@ -335,7 +312,7 @@ QUALITY_FORMATS = {
 
 
 def find_ffmpeg():
-    """Usa o ffmpeg do sistema; se não houver, o que vem junto com o moviepy (imageio-ffmpeg)."""
+    """Usa o ffmpeg do sistema; se não houver, o do pacote imageio-ffmpeg."""
     path = shutil.which("ffmpeg")
     if path:
         return path
@@ -465,12 +442,6 @@ def register_routes(app):
             raise UserError("Nenhuma imagem enviada.")
         return send_file(images_to_pdf(files), as_attachment=True,
                          download_name="imagens_convertidas.pdf", mimetype="application/pdf")
-
-    @app.post("/convert/video-to-audio")
-    def convert_video_to_audio():
-        file = get_upload((".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v", ".3gp"), "um vídeo (MP4, AVI, MOV, MKV, WEBM)")
-        return send_file(video_to_audio(file), as_attachment=True,
-                         download_name=output_name(file.filename, ".mp3"), mimetype="audio/mpeg")
 
     @app.post("/convert/compress-pdf")
     def convert_compress_pdf():

@@ -80,7 +80,6 @@ python app.py
 - `POST /convert/docx-to-pdf` - DOCX → PDF
 - `POST /convert/txt-to-pdf` - TXT → PDF
 - `POST /convert/images-to-pdf` - Imagens → PDF
-- `POST /convert/video-to-audio` - Vídeo → Áudio
 - `POST /download/video` - JSON `{url, tipo: video|audio, qualidade: alta|media|baixa}` (yt-dlp; YouTube, Instagram, TikTok, etc.)
 - `GET /health`
 
@@ -92,7 +91,6 @@ python app.py
 ### Flask
 - **Conversão de Documentos:** Conversão entre formatos PDF, DOCX, TXT
 - **Conversão de Imagens:** Múltiplas imagens para PDF
-- **Extração de Áudio:** Extrai áudio de vídeos
 - **Download de Vídeos:** via yt-dlp, em até 1080p/720p/480p ou só o áudio em MP3
 
 ### Utilitários
@@ -109,4 +107,4 @@ python app.py
 
 ## Dependências
 
-Veja `requirements.txt`. O ffmpeg do sistema é usado se estiver no PATH; senão, o binário do pacote `imageio-ffmpeg` (instalado junto com o moviepy).
+Veja `requirements.txt`. O ffmpeg do sistema é usado se estiver no PATH; senão, o binário do pacote `imageio-ffmpeg` (no requirements.txt).

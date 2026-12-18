@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import {
+  audioJob,
   compressJob,
   convertJob,
   FFMPEG_CORE_VERSION,
@@ -9,6 +10,7 @@ import {
   formatDuration,
   friendlyError,
   gifJob,
+  parseClock,
   parseProbe,
   parseTime,
   scaleFilter,
@@ -91,6 +93,75 @@ test("WEBM e MP3", () => {
   assert.ok(mp3.args.includes("-vn"));
   assert.throws(() => convertJob("/in/a.mp4", "a.mp4", info("h264", null), "mp3"), /não tem áudio/);
   assert.throws(() => convertJob("/in/a.mp3", "a.mp3", { duration: 3, video: null, audio: { codec: "mp3" } }, "mp4"), /mesmo um vídeo/);
+});
+
+test("lê tempos digitados como 1:30, 90 ou 1,5", () => {
+  assert.equal(parseClock("1:30"), 90);
+  assert.equal(parseClock(" 1:02:03 "), 3723);
+  assert.equal(parseClock("90"), 90);
+  assert.equal(parseClock("1,5"), 1.5);
+  assert.equal(parseClock("0:07.25"), 7.25);
+  assert.equal(parseClock("75:00"), 4500, "minutos acima de 59 no primeiro campo valem");
+  assert.equal(parseClock(""), null);
+  assert.ok(Number.isNaN(parseClock("1:75")), "segundos até 59");
+  assert.ok(Number.isNaN(parseClock("abc")));
+  assert.ok(Number.isNaN(parseClock("-5")));
+  assert.ok(Number.isNaN(parseClock("1:2:3:4")));
+});
+
+test("extrair áudio: formatos, cópia sem perda e qualidade do MP3", () => {
+  const aac = info("h264", "aac", 1920, 1080, 60);
+  const mp3 = audioJob("/in/a.mp4", "aula.mp4", aac, { format: "mp3", quality: "maxima" });
+  assert.equal(mp3.outName, "aula.mp3");
+  assert.equal(mp3.mime, "audio/mpeg");
+  assert.equal(mp3.args[mp3.args.indexOf("-b:a") + 1], "320k");
+  assert.deepEqual(mp3.args.slice(0, 4), ["-i", "/in/a.mp4", "-map", "0:a:0"], "sem trecho não tem -ss nem -t");
+  assert.equal(mp3.expectedSeconds, 60);
+  assert.equal(audioJob("/in/a", "a.mp4", aac, { format: "mp3" }).args.includes("192k"), true, "padrão: alta");
+
+  const m4a = audioJob("/in/a.mp4", "a.mp4", aac, { format: "m4a" });
+  assert.equal(m4a.outName, "a.m4a");
+  assert.equal(m4a.args[m4a.args.indexOf("-c:a") + 1], "copy");
+  assert.match(m4a.note ?? "", /sem perder qualidade/);
+  const m4aOpus = audioJob("/in/a.webm", "a.webm", info("vp9", "opus"), { format: "m4a" });
+  assert.equal(m4aOpus.args[m4aOpus.args.indexOf("-c:a") + 1], "aac");
+
+  const ogg = audioJob("/in/a.webm", "a.webm", info("vp9", "opus"), { format: "ogg" });
+  assert.equal(ogg.mime, "audio/ogg");
+  assert.equal(ogg.args[ogg.args.indexOf("-c:a") + 1], "copy");
+  const oggAac = audioJob("/in/a.mp4", "a.mp4", aac, { format: "ogg" });
+  assert.equal(oggAac.args[oggAac.args.indexOf("-c:a") + 1], "libopus");
+
+  const wav = audioJob("/in/a.mp4", "a.mp4", aac, { format: "wav" });
+  assert.equal(wav.mime, "audio/wav");
+  assert.ok(wav.args.includes("pcm_s16le"));
+
+  assert.throws(() => audioJob("/in/a", "a.mp4", info("h264", null), { format: "mp3" }), /não tem áudio/);
+  assert.throws(() => audioJob("/in/a", "a.mp4", info("h264", "aac", 1920, 1080, 7200), { format: "wav" }), /WAV/);
+  assert.doesNotThrow(() => audioJob("/in/a", "a.mp4", info("h264", "aac", 1920, 1080, 7200), { format: "wav", trim: { start: 0, end: 600 } }));
+});
+
+test("extrair áudio: trecho", () => {
+  const v = info("h264", "aac", 1920, 1080, 200);
+  const t = audioJob("/in/a.mp4", "musica.mp4", v, { format: "mp3", trim: { start: 30, end: 75 } });
+  assert.equal(t.outName, "musica-trecho.mp3");
+  assert.deepEqual(t.args.slice(0, 6), ["-ss", "30", "-t", "45", "-i", "/in/a.mp4"]);
+  assert.equal(t.expectedSeconds, 45);
+
+  const ateFim = audioJob("/in/a.mp4", "a.mp4", v, { format: "mp3", trim: { start: 150, end: null } });
+  assert.deepEqual(ateFim.args.slice(0, 4), ["-ss", "150", "-i", "/in/a.mp4"]);
+  assert.equal(ateFim.expectedSeconds, 50);
+
+  const passaDoFim = audioJob("/in/a.mp4", "a.mp4", v, { format: "mp3", trim: { start: 190, end: 999 } });
+  assert.equal(passaDoFim.args[passaDoFim.args.indexOf("-t") + 1], "10", "fim limitado à duração");
+
+  const inteiro = audioJob("/in/a.mp4", "a.mp4", v, { format: "mp3", trim: { start: 0, end: null } });
+  assert.equal(inteiro.outName, "a.mp3", "0 até o fim é o áudio inteiro");
+  assert.ok(!inteiro.args.includes("-t") && !inteiro.args.includes("-ss"));
+
+  assert.throws(() => audioJob("/in/a", "a.mp4", v, { format: "mp3", trim: { start: 80, end: 20 } }), /depois do início/);
+  assert.throws(() => audioJob("/in/a", "a.mp4", v, { format: "mp3", trim: { start: 300, end: null } }), /tem 3:20/);
+  assert.throws(() => audioJob("/in/a", "a.mp4", v, { format: "mp3", trim: { start: NaN, end: null } }), /1:30/);
 });
 
 test("comprimir: níveis e resolução", () => {
