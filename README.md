@@ -7,7 +7,8 @@ DailyToolsHub é uma plataforma de utilidades online que oferece:
 - Vídeo no navegador: converter (MP4, WEBM, MP3), comprimir e transformar em GIF, sem enviar o arquivo
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
 - Gerador de QR Code e de QR Code Pix (com download e impressão)
-- Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
+- Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, gerador de dados fictícios)
+- Feriados nacionais e valor por extenso calculados no navegador
 - Interface moderna, responsiva e intuitiva
 
 ## Arquitetura
@@ -138,7 +139,8 @@ contagem de dias úteis com os feriados nacionais.
 - Vídeo no navegador: converter (MP4, WEBM, MP3), comprimir e transformar em GIF, sem enviar o arquivo
 - Calculadoras trabalhistas (salário líquido, rescisão, férias, 13º) e de dias úteis, no navegador
 - Gerador de QR Code e de QR Code Pix (com download e impressão)
-- Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, feriados etc.)
+- Consultas via API Invertexto (CNPJ, CEP, IP, Tabela FIPE com preços, gerador de dados fictícios)
+- Feriados nacionais e valor por extenso calculados no navegador
 - Limpeza automática de arquivos temporários
 
 ## Dependências principais

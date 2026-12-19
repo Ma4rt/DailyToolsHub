@@ -18,6 +18,8 @@ import { Link } from "react-router";
 import { CopyButton, DataList, MapLink, ResultCard, StatusBadge, type DataItem, type Tone } from "../components/results";
 import { Chips, ErrorBox, Field, inputClass, Note, secondaryButton, SubmitButton } from "../components/ui";
 import { DJANGO_API_URL as API_URL, getErrorMessage } from "../lib/api";
+import { calendarioFeriados, isoData } from "../lib/dias-uteis";
+import { ExtensoError, formatarReais, lerValorReais, reaisPorExtenso } from "../lib/extenso";
 import {
   cleanCnpj,
   cnpjIsValid,
@@ -790,19 +792,34 @@ function FakeCard({ d, onAgain }: { d: Partial<Record<FakeKey, string>>; onAgain
 
 // ------------------------------------------------------------------ Feriados nacionais
 
-type Holiday = { date: string; name: string; type: string; level?: string };
+type Holiday = { date: string; name: string; type: "feriado" | "facultativo"; obs?: string };
+
+/** Calculado no navegador (Páscoa, datas fixas e leis): não depende de servidor. */
+function holidaysOf(year: number): Holiday[] {
+  return calendarioFeriados(year).map((f) => ({
+    date: isoData(f.data),
+    name: f.nome,
+    type: f.facultativo ? "facultativo" : "feriado",
+    obs: f.obs,
+  }));
+}
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function HolidaysConsult() {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(String(thisYear));
-  const q = useApi<Holiday[]>();
+  const [list, setList] = useState<Holiday[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const query = (value: string) => {
     const n = Number(value);
-    if (!/^\d{4}$/.test(value.trim()) || n < 1900 || n > 2100) return q.fail("Digite um ano entre 1900 e 2100.");
-    q.run("/api/holidays/", { year: String(n) }, "Não foi possível consultar os feriados agora.");
+    if (!/^\d{4}$/.test(value.trim()) || n < 1900 || n > 2100) {
+      setList(null);
+      return setError("Digite um ano entre 1900 e 2100.");
+    }
+    setError(null);
+    setList(holidaysOf(n));
   };
 
   return (
@@ -835,12 +852,10 @@ export function HolidaysConsult() {
             query(y);
           }}
         />
-        <SubmitButton loading={q.loading} loadingText="Consultando..." icon={<CalendarDays className="size-5" aria-hidden />}>
-          Consultar feriados
-        </SubmitButton>
+        <SubmitButton icon={<CalendarDays className="size-5" aria-hidden />}>Consultar feriados</SubmitButton>
       </form>
-      <ErrorBox message={q.error} />
-      <Results loading={q.loading}>{q.data && Array.isArray(q.data) && <HolidaysCard list={q.data} />}</Results>
+      <ErrorBox message={error} />
+      {list && <HolidaysCard key={list[0]?.date} list={list} />}
     </Shell>
   );
 }
@@ -899,7 +914,10 @@ function HolidaysCard({ list }: { list: Holiday[] }) {
                   </span>
                   {h.name}
                 </p>
-                <p className="text-sm text-muted">{capitalize(h.info.weekday)}</p>
+                <p className="text-sm text-muted">
+                  {capitalize(h.info.weekday)}
+                  {h.obs && ` · ${h.obs}`}
+                </p>
               </div>
               <div className="flex flex-wrap justify-end gap-1.5">
                 {!feriado && <StatusBadge tone="neutral">Ponto facultativo</StatusBadge>}
@@ -912,7 +930,8 @@ function HolidaysCard({ list }: { list: Holiday[] }) {
         })}
       </ul>
       <Note>
-        Só feriados nacionais: estaduais e municipais variam conforme a cidade. Para contar prazos, use a{" "}
+        Só feriados nacionais: estaduais e municipais variam conforme a cidade. Os pontos facultativos seguem o costume do
+        governo federal, e a portaria de cada ano pode mudar datas e horários. Para contar prazos, use a{" "}
         <Link to="/calculadora-dias-uteis" className="text-accent-text hover:underline">
           calculadora de dias úteis
         </Link>
@@ -1046,15 +1065,19 @@ function CurrencyCard({ d }: { d: CurrencyData }) {
 
 export function NumberToText() {
   const [number, setNumber] = useState("");
-  const [asked, setAsked] = useState<number | null>(null);
-  const q = useApi<{ text: string }>();
+  const [result, setResult] = useState<{ text: string; money: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
+  // Feito no navegador: o resultado sai na hora, sem esperar servidor
   const convert = (raw: string) => {
-    const value = parseNumber(raw);
-    if (!Number.isFinite(value) || value < 0) return q.fail("Digite um valor, como 1.234,56.");
-    if (value >= 1e15) return q.fail("O valor máximo é 999 trilhões.");
-    setAsked(value);
-    q.run("/api/number/", { number: String(value) }, "Não foi possível escrever o valor por extenso agora.");
+    try {
+      const valor = lerValorReais(raw);
+      setResult({ text: reaisPorExtenso(valor), money: formatarReais(valor) });
+      setError(null);
+    } catch (err) {
+      setResult(null);
+      setError(err instanceof ExtensoError ? err.message : "Não foi possível escrever esse valor por extenso.");
+    }
   };
 
   return (
@@ -1090,18 +1113,15 @@ export function NumberToText() {
             convert(v);
           }}
         />
-        <SubmitButton loading={q.loading} loadingText="Escrevendo...">
-          Escrever por extenso
-        </SubmitButton>
+        <SubmitButton>Escrever por extenso</SubmitButton>
       </form>
-      <ErrorBox message={q.error} />
-      <Results loading={q.loading}>{q.data?.text && asked !== null && <ExtensoCard text={q.data.text} value={asked} />}</Results>
+      <ErrorBox message={error} />
+      {result && <ExtensoCard key={result.money} text={result.text} money={result.money} />}
     </Shell>
   );
 }
 
-function ExtensoCard({ text, value }: { text: string; value: number }) {
-  const money = formatMoney(value);
+function ExtensoCard({ text, money }: { text: string; money: string }) {
   return (
     <section
       data-testid="resultado"

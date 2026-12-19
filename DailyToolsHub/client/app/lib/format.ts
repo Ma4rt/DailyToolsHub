@@ -111,12 +111,18 @@ export function formatMoney(value: number, currency = "BRL") {
  * Número digitado do jeito brasileiro ou não: "1.234,56", "1234,56", "1234.56", "1.000.000".
  * Vazio ou inválido → NaN.
  */
-export function parseNumber(text: string): number {
+/** "R$ 1.234,56" → "1234.56" (texto, sem perder casas decimais); null se não for um número. */
+export function normalizeNumberText(text: string): string | null {
   let t = text.trim().replace(/\s|R\$/g, "");
-  if (!t) return NaN;
+  if (!t) return null;
   if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
   else if ((t.match(/\./g) || []).length > 1 || /^\d{1,3}\.\d{3}$/.test(t)) t = t.replace(/\./g, "");
-  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  return /^-?\d+(\.\d+)?$/.test(t) ? t : null;
+}
+
+export function parseNumber(text: string): number {
+  const t = normalizeNumberText(text);
+  return t === null ? NaN : Number(t);
 }
 
 /** "SAUN QUADRA 5", "S/N"... junta as partes do endereço do CNPJ numa linha legível. */

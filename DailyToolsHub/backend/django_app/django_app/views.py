@@ -169,24 +169,6 @@ def consulta_cep(request):
     return invertexto(f"cep/{cep}", not_found="CEP não encontrado.", cache_for=7 * DAY)
 
 
-@require_GET
-def consulta_feriados(request):
-    year = request.GET.get("year", "")
-    if not year.isdigit() or not 1900 <= int(year) <= 2100:
-        return error("Informe um ano entre 1900 e 2100.")
-    return invertexto(f"holidays/{year}", cache_for=7 * DAY)
-
-
-@require_GET
-def numero_por_extenso(request):
-    number = (request.GET.get("number") or "").strip().replace(",", ".")
-    try:
-        float(number)
-    except ValueError:
-        return error("Informe um número válido.")
-    return invertexto("number-to-words", {"number": number, "language": "pt", "currency": "BRL"}, cache_for=7 * DAY)
-
-
 # ---------------------------------------------------------------------------
 # Geradas/calculadas localmente (sem depender de API externa)
 # ---------------------------------------------------------------------------
