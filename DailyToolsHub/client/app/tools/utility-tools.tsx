@@ -1,45 +1,35 @@
-import axios from "axios";
 import { Barcode, Download, QrCode } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { QrCodeActions } from "../components/QrCodeActions";
 import { ResultCard } from "../components/results";
-import { Chips, ErrorBox, Field, inputClass, secondaryButton, SubmitButton } from "../components/ui";
-import { DJANGO_API_URL as API_URL, getErrorMessage, saveBlob } from "../lib/api";
+import { Chips, ErrorBox, Field, inputClass, Note, primaryButton, secondaryButton, SubmitButton } from "../components/ui";
+import { saveBlob } from "../lib/api";
+import { BARCODE_FORMATS, BarcodeError, checkBarcode, renderBarcode, type BarcodeFormat } from "../lib/barcode";
+import { makeQrCode, QrError } from "../lib/qr";
 
-/** Geradores de QR Code e de código de barras (imagem feita no backend Django). */
+/** Geradores de QR Code e de código de barras, feitos no navegador (nada vai para o servidor). */
+
+const LOCAL_NOTE = "A imagem é gerada no seu navegador: o texto não é enviado para nenhum servidor.";
 
 export function QrCodeGenerator() {
   const [text, setText] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [png, setPng] = useState<string | null>(null);
-  const [svg, setSvg] = useState<string | null>(null);
+  const [result, setResult] = useState<{ png: string; svg: string; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) {
-      setError("Digite um texto ou link para gerar o QR Code.");
-      return;
-    }
-    setLoading(true);
     setError(null);
     try {
-      const { data } = await axios.get(`${API_URL}/api/qrcode/`, { params: { text: text.trim() } });
-      const image = data?.url || data?.qrcode;
-      if (typeof image !== "string") throw new Error("sem imagem");
-      setPng(image);
-      setSvg(typeof data.svg === "string" ? data.svg : null);
+      const value = text.trim();
+      setResult({ ...makeQrCode(value), text: value });
     } catch (err) {
-      setPng(null);
-      setSvg(null);
-      setError(await getErrorMessage(err, "Não foi possível gerar o QR Code agora. Tente de novo em instantes."));
-    } finally {
-      setLoading(false);
+      setResult(null);
+      setError(err instanceof QrError ? err.message : "Não foi possível gerar o QR Code. Tente de novo.");
     }
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl space-y-6">
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Field id="qrText" label="Texto ou link">
           <textarea
@@ -60,42 +50,30 @@ export function QrCodeGenerator() {
           ]}
           onPick={setText}
         />
-        <SubmitButton loading={loading} loadingText="Gerando..." icon={<QrCode className="size-5" aria-hidden />}>
-          Gerar QR Code
-        </SubmitButton>
+        <SubmitButton icon={<QrCode className="size-5" aria-hidden />}>Gerar QR Code</SubmitButton>
       </form>
 
       <ErrorBox message={error} />
 
-      {png && (
+      {result && (
         <ResultCard icon={<QrCode className="size-5" />} title="QR Code pronto" subtitle="Teste apontando a câmera do celular para a tela.">
           {/* Fundo branco mesmo no modo escuro: leitores de QR precisam do contraste original. */}
           <div className="mx-auto w-fit rounded-xl border border-line bg-white p-3">
-            <img src={png} alt={`QR Code de: ${text.trim()}`} className="h-auto w-48" />
+            <img src={result.png} alt={`QR Code de: ${result.text}`} className="h-auto w-48" />
           </div>
-          <QrCodeActions png={png} svg={svg} fileName="qr-code" />
+          <QrCodeActions png={result.png} svg={result.svg} fileName="qr-code" />
         </ResultCard>
       )}
+      <Note>{LOCAL_NOTE}</Note>
     </div>
   );
 }
 
-const BARCODE_FORMATS = [
-  { code: "code128", name: "Code 128", hint: "Aceita letras, números e símbolos." },
-  { code: "code39", name: "Code 39", hint: "Letras maiúsculas, números e - . $ / + % espaço." },
-  { code: "ean13", name: "EAN-13", hint: "12 ou 13 dígitos (padrão de produtos no varejo)." },
-  { code: "ean8", name: "EAN-8", hint: "7 ou 8 dígitos." },
-  { code: "upca", name: "UPC-A", hint: "11 ou 12 dígitos." },
-  { code: "upce", name: "UPC-E", hint: "6 a 8 dígitos." },
-  { code: "itf14", name: "ITF-14", hint: "13 ou 14 dígitos (caixas de embarque)." },
-  { code: "databar", name: "DataBar", hint: "Números (GS1 DataBar)." },
-];
-
-type BarcodeImage = { src: string; type: string; text: string; format: string };
+type BarcodeImage = { png: string; svg: string; value: string; format: string; computed?: number };
 
 export function BarcodeGenerator() {
   const [text, setText] = useState("");
-  const [format, setFormat] = useState("code128");
+  const [format, setFormat] = useState<BarcodeFormat>("code128");
   const [loading, setLoading] = useState(false);
   const [image, setImage] = useState<BarcodeImage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,34 +81,26 @@ export function BarcodeGenerator() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) {
-      setError("Digite o texto ou número do código de barras.");
-      return;
-    }
-    setLoading(true);
     setError(null);
+    setLoading(true);
     try {
-      const { data } = await axios.get(`${API_URL}/api/barcode/`, { params: { text: text.trim(), type: format } });
-      if (!data?.image_base64) throw new Error("sem imagem");
-      const type = data.content_type || "image/png";
-      setImage({ src: `data:${type};base64,${data.image_base64}`, type, text: text.trim(), format: current.name });
+      const checked = checkBarcode(format, text);
+      const { png, svg } = await renderBarcode(checked);
+      setImage({ png, svg, value: checked.value, format: checked.info.name, computed: checked.computedCheckDigit });
     } catch (err) {
       setImage(null);
-      setError(await getErrorMessage(err, "Não foi possível gerar o código de barras agora. Tente de novo em instantes."));
+      setError(err instanceof BarcodeError ? err.message : "Não foi possível gerar o código de barras. Tente de novo.");
     } finally {
       setLoading(false);
     }
   };
 
-  const download = async () => {
-    if (!image) return;
-    const ext = image.type.includes("svg") ? "svg" : "png";
-    const name = `codigo-de-barras-${image.text.replace(/[^\w-]+/g, "_").slice(0, 40)}.${ext}`;
-    saveBlob(await (await fetch(image.src)).blob(), name);
-  };
+  const fileName = (ext: string) => `codigo-de-barras-${image!.value.replace(/[^\w-]+/g, "_").slice(0, 40)}.${ext}`;
+  const downloadPng = async () => saveBlob(await (await fetch(image!.png)).blob(), fileName("png"));
+  const downloadSvg = () => saveBlob(new Blob([image!.svg], { type: "image/svg+xml" }), fileName("svg"));
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl space-y-6">
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Field id="text" label="Texto ou número">
           <input
@@ -149,7 +119,7 @@ export function BarcodeGenerator() {
           onPick={setText}
         />
         <Field id="format" label="Formato" hint={current.hint}>
-          <select id="format" value={format} onChange={(e) => setFormat(e.target.value)} className={inputClass}>
+          <select id="format" value={format} onChange={(e) => setFormat(e.target.value as BarcodeFormat)} className={inputClass}>
             {BARCODE_FORMATS.map((f) => (
               <option key={f.code} value={f.code}>
                 {f.name}
@@ -168,20 +138,31 @@ export function BarcodeGenerator() {
         <ResultCard
           icon={<Barcode className="size-5" />}
           title="Código de barras pronto"
-          subtitle={`${image.format} · ${image.text}`}
-          actions={
-            <button type="button" onClick={download} className={secondaryButton}>
-              <Download className="size-4" aria-hidden />
-              Baixar imagem
-            </button>
-          }
+          subtitle={`${image.format} · ${image.value}`}
         >
           {/* Fundo branco mesmo no modo escuro: leitores precisam de barras pretas sobre branco. */}
           <div className="mx-auto w-fit max-w-full rounded-xl border border-line bg-white p-3">
-            <img src={image.src} alt={`Código de barras ${image.format}: ${image.text}`} className="h-auto max-w-full" />
+            <img src={image.png} alt={`Código de barras ${image.format}: ${image.value}`} className="h-auto max-h-40 max-w-full" />
           </div>
+          {image.computed !== undefined && (
+            <p className="text-center text-sm text-muted" data-testid="verificador">
+              Dígito verificador calculado: <strong className="font-mono text-fg">{image.computed}</strong>
+            </p>
+          )}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button type="button" onClick={downloadPng} className={primaryButton}>
+              <Download className="size-4" aria-hidden />
+              Baixar PNG
+            </button>
+            <button type="button" onClick={downloadSvg} className={secondaryButton}>
+              <Download className="size-4" aria-hidden />
+              Baixar SVG
+            </button>
+          </div>
+          <Note>PNG: para etiquetas e documentos. SVG: vetor que fica nítido em qualquer tamanho, ideal para gráficas.</Note>
         </ResultCard>
       )}
+      <Note>{LOCAL_NOTE}</Note>
     </div>
   );
 }

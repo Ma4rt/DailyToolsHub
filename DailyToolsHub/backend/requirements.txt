@@ -5,9 +5,6 @@ flask-cors
 gunicorn
 python-dotenv
 requests
-# Pillow: imagem PNG dos QR Codes (Django)
-Pillow
 # ffmpeg usado pelo yt-dlp quando o servidor não tem um instalado
 imageio-ffmpeg
-qrcode
 yt-dlp

@@ -64,16 +64,16 @@ python app.py
 - `GET /api/faker/?fields=name,cpf&locale=pt_BR`
 - `GET /api/geoip/?ip=<ip>`
 - `GET /api/fipe/brands/?id=<1=carros|2=motos|3=caminhões>`
-- `GET /api/qrcode/?text=<text>` (gerado localmente)
 - `GET /api/cep/?cep=<cep>`
 - `GET /api/holidays/?year=<year>`
 - `GET /api/validator/cpf/?cpf=<cpf>` (calculado localmente)
 - `GET /api/validator/cnpj/?cnpj=<cnpj>` (calculado localmente)
 - `GET /api/currency/?from=<from>&to=<to>&amount=<amount>` (AwesomeAPI)
 - `GET /api/number/?number=<number>`
-- `GET /api/barcode/?text=<text>&type=code39&font=arial`
 
 ### Flask (Download de vídeos)
+
+QR Code, QR Code Pix e código de barras são gerados no navegador (`client/app/lib/qr.ts` e `barcode.ts`).
 
 As conversões de PDF, Word, TXT e imagens rodam no navegador (`client/app/lib`), sem passar pelo servidor.
 

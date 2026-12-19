@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from "react";
-import axios from "axios";
-import { DJANGO_API_URL, getErrorMessage } from "../lib/api";
+import { makeQrCode } from "../lib/qr";
 import { gerarPix, PIX_CIDADE_MAX, PIX_NOME_MAX, TIPOS_CHAVE_PIX, type TipoChavePix } from "../lib/pix";
 import { QrCode } from "lucide-react";
 import { QrCodeActions } from "../components/QrCodeActions";
 import { CopyButton, ResultCard } from "../components/results";
 import { ErrorBox, Field, formatBRL, inputClass, MoneyInput, Note, parseReais, SubmitButton } from "../components/ui";
 
-type Resultado = { payload: string; png: string; svg: string | null; nome: string; cidade: string; valor: number };
+type Resultado = { payload: string; png: string; svg: string; nome: string; cidade: string; valor: number };
 
 export function PixQrCode() {
   const [tipo, setTipo] = useState<TipoChavePix>("cpf");
@@ -17,43 +16,27 @@ export function PixQrCode() {
   const [valor, setValor] = useState("");
   const [descricao, setDescricao] = useState("");
   const [identificador, setIdentificador] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Resultado | null>(null);
 
   const tipoInfo = TIPOS_CHAVE_PIX.find((t) => t.value === tipo)!;
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setResult(null);
-    let pix: ReturnType<typeof gerarPix>;
-    let valorNumero = 0;
     try {
+      let valorNumero = 0;
       if (valor.trim()) {
         valorNumero = parseReais(valor);
         if (!(valorNumero > 0)) throw new Error("Valor inválido. Deixe em branco para a pessoa digitar o valor.");
       }
-      pix = gerarPix({ tipo, chave, nome, cidade, valor: valorNumero || undefined, descricao, identificador });
+      const pix = gerarPix({ tipo, chave, nome, cidade, valor: valorNumero || undefined, descricao, identificador });
+      // QR desenhado aqui mesmo, no navegador: sem esperar o servidor acordar
+      const { png, svg } = makeQrCode(pix.payload);
+      setResult({ payload: pix.payload, png, svg, nome: pix.nome, cidade: pix.cidade, valor: valorNumero });
     } catch (err) {
       setError((err as Error).message);
-      return;
-    }
-    setLoading(true);
-    try {
-      const response = await axios.get(`${DJANGO_API_URL}/api/qrcode/`, { params: { text: pix.payload } });
-      setResult({
-        payload: pix.payload,
-        png: response.data.url,
-        svg: typeof response.data.svg === "string" ? response.data.svg : null,
-        nome: pix.nome,
-        cidade: pix.cidade,
-        valor: valorNumero,
-      });
-    } catch (err) {
-      setError(await getErrorMessage(err, "Não foi possível desenhar o QR Code. Tente novamente."));
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -121,7 +104,7 @@ export function PixQrCode() {
             </Field>
           </div>
         </details>
-        <SubmitButton loading={loading} loadingText="Gerando..." icon={<QrCode className="size-5" aria-hidden />}>
+        <SubmitButton icon={<QrCode className="size-5" aria-hidden />}>
           Gerar QR Code Pix
         </SubmitButton>
       </form>
@@ -162,7 +145,7 @@ export function PixQrCode() {
         </ResultCard>
       )}
       <Note>
-        O código Pix é montado no seu navegador, seguindo o padrão BR Code do Banco Central. Funciona com o app de qualquer
+        O código Pix e o QR Code são montados no seu navegador (nada é enviado para servidor), seguindo o padrão BR Code do Banco Central. Funciona com o app de qualquer
         banco.
       </Note>
     </div>

@@ -522,11 +522,13 @@ const ALL_TOOLS: ToolInfo[] = [
     name: "Gerador de código de barras",
     title: "Gerador de código de barras",
     seoTitle: "Gerador de código de barras online (EAN-13, Code 128)",
-    description: "Gere códigos de barras EAN-13, EAN-8, UPC, Code 128, Code 39 e ITF-14 grátis.",
-    keywords: "ean13 ean code128 etiqueta produto barras",
-    steps: ["Digite o código", "Escolha o formato (veja a dica abaixo do campo)", "Clique em Gerar"],
+    description: "Gere códigos de barras EAN-13, EAN-8, UPC, Code 128, Code 39, ITF e ITF-14 grátis e baixe em PNG ou SVG.",
+    keywords: "ean13 ean code128 itf etiqueta produto barras",
+    steps: ["Digite o código", "Escolha o formato (veja a dica abaixo do campo)", "Clique em Gerar e baixe em PNG ou SVG"],
     faq: [
       { q: "Posso usar em produtos para vender?", a: "Para vender no varejo o código EAN precisa ser registrado na GS1 Brasil. O gerador apenas desenha o código." },
+      { q: "Preciso saber o dígito verificador?", a: "Não. Em EAN-13, EAN-8, UPC-A e ITF-14, digite o número sem o último dígito e ele é calculado. Se digitar o número completo, o gerador confere se o verificador está certo." },
+      { q: "O código que eu digito é enviado para algum servidor?", a: "Não. O código de barras é desenhado no seu navegador." },
     ],
   },
   // ------------------------------------------------------------------ Trabalho e salário
