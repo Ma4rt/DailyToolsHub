@@ -445,6 +445,7 @@ const ALL_TOOLS: ToolInfo[] = [
     steps: ["Digite o ano ou toque em um dos atalhos", "Clique em Consultar feriados", "Veja o próximo feriado e quais caem colados no fim de semana"],
     faq: [
       { q: "Feriados estaduais e municipais aparecem?", a: "Não, a lista traz os feriados nacionais e os pontos facultativos nacionais." },
+      { q: "Os pontos facultativos valem para todo mundo?", a: "Não. Ponto facultativo é uma folga que o governo federal costuma dar aos servidores públicos; empresas decidem se seguem ou não. As datas e horários podem mudar na portaria de cada ano." },
       { q: "Carnaval é feriado?", a: "Nacionalmente o Carnaval é ponto facultativo; alguns estados e cidades o tornam feriado por lei local." },
       { q: "O que significam \"Feriadão\" e \"Dá para emendar\"?", a: "Feriadão: o feriado cai na segunda ou na sexta e emenda com o fim de semana. Dá para emendar: cai na terça ou na quinta, e uma folga no dia do meio forma um fim de semana de quatro dias." },
     ],
@@ -667,6 +668,7 @@ const ALL_TOOLS: ToolInfo[] = [
     steps: ["Digite o valor (use vírgula para os centavos)", "Clique em Escrever por extenso", "Copie só o texto ou no formato de contrato: R$ 1.234,56 (mil duzentos e...)"],
     faq: [
       { q: "Serve para preencher cheque?", a: "Sim, o texto sai no formato \"mil duzentos e trinta e quatro reais e cinquenta e seis centavos\"." },
+      { q: "Até que valor funciona?", a: "Até 999 trilhões de reais, com centavos. O texto é escrito no seu navegador, na hora." },
     ],
   },
 ];

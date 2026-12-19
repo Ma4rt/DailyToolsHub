@@ -5,7 +5,7 @@
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-export type Feriado = { data: number; nome: string; facultativo: boolean };
+export type Feriado = { data: number; nome: string; facultativo: boolean; /** Ex.: "até as 14h" */ obs?: string };
 export type OpcoesDiasUteis = {
   /** Considera sábado como dia útil (comércio, por exemplo) */
   sabadoUtil?: boolean;
@@ -60,14 +60,37 @@ export function feriadosNacionais(ano: number): Feriado[] {
     fixo(5, 1, "Dia do Trabalho"),
     { data: p + 60 * DIA_MS, nome: "Corpus Christi", facultativo: true },
     fixo(9, 7, "Independência do Brasil"),
-    fixo(10, 12, "Nossa Senhora Aparecida"),
     fixo(11, 2, "Finados"),
     fixo(11, 15, "Proclamação da República"),
     fixo(12, 25, "Natal"),
   ];
+  // Feriado nacional desde 1980 (Lei 6.802/1980)
+  if (ano >= 1980) lista.push(fixo(10, 12, "Nossa Senhora Aparecida"));
   // Feriado nacional desde 2024 (Lei 14.759/2023)
   if (ano >= 2024) lista.push(fixo(11, 20, "Dia Nacional de Zumbi e da Consciência Negra"));
   return lista.sort((a, b) => a.data - b.data);
+}
+
+/**
+ * Calendário completo para a página de feriados: os nacionais e os pontos facultativos de costume do
+ * governo federal (a portaria de cada ano pode mudar datas e horários). A contagem de dias úteis usa só
+ * feriadosNacionais.
+ */
+export function calendarioFeriados(ano: number): Feriado[] {
+  const p = pascoa(ano);
+  const facultativo = (data: number, nome: string, obs: string): Feriado => ({ data, nome, facultativo: true, obs });
+  return [
+    ...feriadosNacionais(ano),
+    facultativo(p - 46 * DIA_MS, "Quarta-feira de Cinzas", "até as 14h"),
+    facultativo(Date.UTC(ano, 9, 28), "Dia do Servidor Público", "só para servidores públicos"),
+    facultativo(Date.UTC(ano, 11, 24), "Véspera de Natal", "a partir das 14h"),
+    facultativo(Date.UTC(ano, 11, 31), "Véspera de Ano-Novo", "a partir das 14h"),
+  ].sort((a, b) => a.data - b.data);
+}
+
+/** "2026-12-25" a partir da data em UTC dos feriados. */
+export function isoData(t: number): string {
+  return new Date(t).toISOString().slice(0, 10);
 }
 
 function criarVerificador(opcoes: OpcoesDiasUteis) {
