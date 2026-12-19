@@ -1,11 +1,7 @@
-import base64
 import ipaddress
 import re
 import sys
-from io import BytesIO
 
-import qrcode
-from qrcode.image.svg import SvgPathFillImage
 import requests
 from django.conf import settings
 from django.core.cache import cache
@@ -21,7 +17,6 @@ FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest"
 TIMEOUT = (4, 15)
 HOUR = 60 * 60
 DAY = 24 * HOUR
-QR_PNG_SIZE = 1200
 
 # Sessão com novas tentativas automáticas: a API às vezes recusa a conexão de forma intermitente
 http = requests.Session()
@@ -192,70 +187,9 @@ def numero_por_extenso(request):
     return invertexto("number-to-words", {"number": number, "language": "pt", "currency": "BRL"}, cache_for=7 * DAY)
 
 
-BARCODE_RULES = {
-    "ean13": (r"\d{12,13}", "EAN-13 exige 12 ou 13 dígitos numéricos."),
-    "ean8": (r"\d{7,8}", "EAN-8 exige 7 ou 8 dígitos numéricos."),
-    "upca": (r"\d{11,12}", "UPC-A exige 11 ou 12 dígitos numéricos."),
-    "upce": (r"\d{6,8}", "UPC-E exige de 6 a 8 dígitos numéricos."),
-    "itf14": (r"\d{13,14}", "ITF-14 exige 13 ou 14 dígitos numéricos."),
-}
-
-
-@require_GET
-def gerar_codigo_barras(request):
-    text = (request.GET.get("text") or "").strip()
-    barcode_type = request.GET.get("type", "code128")
-    if not text:
-        return error("Texto não fornecido.")
-    rule = BARCODE_RULES.get(barcode_type)
-    if rule and not re.fullmatch(rule[0], text):
-        return error(rule[1])
-    if not settings.INVERTEXTO_TOKEN:
-        return error("Serviço não configurado: defina INVERTEXTO_TOKEN no arquivo .env do backend.", 503)
-    try:
-        response = http.get(
-            f"{INVERTEXTO_URL}/barcode",
-            params={"token": settings.INVERTEXTO_TOKEN, "text": text, "type": barcode_type, "font": "arial"},
-            timeout=TIMEOUT,
-        )
-    except requests.RequestException:
-        return error("Não foi possível conectar ao serviço externo. Tente novamente.", 502)
-    content_type = response.headers.get("Content-Type", "")
-    # Em caso de erro a API também devolve uma imagem (com a mensagem desenhada), por isso checar o status
-    if response.ok and content_type.startswith("image/"):
-        return JsonResponse({
-            "image_base64": base64.b64encode(response.content).decode(),
-            "content_type": content_type,
-        })
-    return error("Não foi possível gerar o código de barras com esse texto e formato.", 400)
-
-
 # ---------------------------------------------------------------------------
 # Geradas/calculadas localmente (sem depender de API externa)
 # ---------------------------------------------------------------------------
-
-@require_GET
-def gerar_qr_code(request):
-    text = request.GET.get("text")
-    if not text:
-        return error("Texto não fornecido.")
-    if len(text) > 2000:
-        return error("Texto muito longo para um QR Code (máx. 2000 caracteres).")
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=4)
-    qr.add_data(text)
-    qr.make(fit=True)
-    # PNG com ~1200 px de lado: nítido para baixar e imprimir em tamanho grande
-    qr.box_size = max(10, QR_PNG_SIZE // (qr.modules_count + 2 * qr.border))
-    buffer = BytesIO()
-    qr.make_image(fill_color="black", back_color="white").save(buffer, "PNG")
-    # SVG (vetor, com fundo branco): fica nítido em qualquer tamanho, ideal para gráficas
-    svg = qr.make_image(image_factory=SvgPathFillImage).to_string(encoding="unicode")
-    return JsonResponse({
-        "url": "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode(),
-        "svg": svg,
-        "text": text,
-    })
-
 
 def cpf_is_valid(cpf):
     if len(cpf) != 11 or cpf == cpf[0] * 11:

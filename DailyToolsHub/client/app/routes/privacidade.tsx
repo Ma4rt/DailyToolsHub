@@ -35,12 +35,12 @@ export default function Privacidade() {
         <h2>3. Consultas e serviços de terceiros</h2>
         <p>Algumas ferramentas precisam consultar serviços externos. Nesses casos, o dado digitado é enviado a eles somente para responder à sua consulta:</p>
         <ul>
-          <li><strong>API Invertexto</strong>: consultas de CNPJ, CEP, IP, Tabela FIPE, feriados, valor por extenso, código de barras e gerador de dados fictícios.</li>
+          <li><strong>API Invertexto</strong>: consultas de CNPJ, CEP, IP, Tabela FIPE, feriados, valor por extenso e gerador de dados fictícios.</li>
           <li><strong>AwesomeAPI e Frankfurter</strong>: cotações do conversor de moedas (só os códigos das moedas são enviados).</li>
           <li><strong>Download de vídeos</strong>: o servidor acessa o link informado para obter o vídeo.</li>
           <li><strong>Google Fonts</strong>: as fontes do site são carregadas dos servidores do Google, que recebem o endereço IP do seu navegador.</li>
         </ul>
-        <p>O desenho dos QR Codes (inclusive o do Pix) é feito no nosso próprio servidor, sem envio a terceiros. A validação de CPF/CNPJ e as calculadoras de salário, rescisão, férias, 13º e dias úteis funcionam só no seu navegador: os valores digitados não são enviados.</p>
+        <p>Os QR Codes (inclusive o do Pix) e os códigos de barras são desenhados no seu navegador: o texto não é enviado a nenhum servidor. A validação de CPF/CNPJ e as calculadoras de salário, rescisão, férias, 13º e dias úteis funcionam só no seu navegador: os valores digitados não são enviados.</p>
       </section>
 
       <section>

@@ -29,12 +29,10 @@ urlpatterns = [
     path('api/fipe/brands/', views.consulta_marcas_fipe, name='consulta_marcas_fipe'),
     path('api/fipe/models/', views.consulta_modelos_fipe, name='consulta_modelos_fipe'),
     path('api/fipe/price/', views.consulta_valor_fipe, name='consulta_valor_fipe'),
-    path('api/qrcode/', views.gerar_qr_code, name='gerar_qr_code'),
     path('api/cep/', views.consulta_cep, name='consulta_cep'),
     path('api/holidays/', views.consulta_feriados, name='consulta_feriados'),
     path('api/validator/cpf/', views.validar_cpf, name='validar_cpf'),
     path('api/validator/cnpj/', views.validar_cnpj, name='validar_cnpj'),
     path('api/currency/', views.converter_moeda, name='converter_moeda'),
     path('api/number/', views.numero_por_extenso, name='numero_por_extenso'),
-    path('api/barcode/', views.gerar_codigo_barras, name='gerar_codigo_barras'),
 ]
