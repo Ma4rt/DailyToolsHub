@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getErrorMessage, retryWhenServerWakes, serverUnavailable, waitForServer } from "../app/lib/api.ts";
+import { getErrorMessage, isServerAwake, retryWhenServerWakes, serverRequest, serverUnavailable, waitForServer } from "../app/lib/api.ts";
 
 const http = (status: number, data: unknown = "") => ({ response: { status, data } });
 const json = (body: object) => new Blob([JSON.stringify(body)], { type: "application/json" });
@@ -76,4 +76,53 @@ test("espera o servidor responder", async () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test("serverRequest: resposta rápida não mostra o aviso e marca o servidor como acordado", async () => {
+  let avisos = 0;
+  assert.equal(isServerAwake("http://rapido"), false);
+  const r = await serverRequest("http://rapido", async () => "ok", () => avisos++, { slowMs: 30 });
+  await sleep(50);
+  assert.equal(r, "ok");
+  assert.equal(avisos, 0);
+  assert.equal(isServerAwake("http://rapido"), true);
+});
+
+test("serverRequest: demora com o servidor ainda não acordado mostra o aviso; depois, não mais", async () => {
+  let avisos = 0;
+  const lento = async () => {
+    await sleep(60);
+    return "ok";
+  };
+  assert.equal(await serverRequest("http://dormindo", lento, () => avisos++, { slowMs: 20 }), "ok");
+  assert.equal(avisos, 1);
+  // Já respondeu: a próxima demora é da API externa, não do servidor acordando
+  assert.equal(await serverRequest("http://dormindo", lento, () => avisos++, { slowMs: 20 }), "ok");
+  assert.equal(avisos, 1);
+});
+
+test("serverRequest: 502 do Render espera o servidor e repete; erro normal conta como acordado", async () => {
+  let calls = 0;
+  let avisos = 0;
+  const r = await serverRequest(
+    "http://reiniciando",
+    async () => {
+      if (++calls === 1) throw http(502, "<html>");
+      return "ok";
+    },
+    () => avisos++,
+    { slowMs: 1000, wait: async () => true },
+  );
+  assert.deepEqual([r, calls, avisos], ["ok", 2, 1]);
+
+  await assert.rejects(
+    serverRequest("http://cep-errado", async () => Promise.reject(http(404, { error: "CEP não encontrado." })), () => avisos++, { slowMs: 1000 }),
+  );
+  assert.equal(isServerAwake("http://cep-errado"), true);
+  await assert.rejects(
+    serverRequest("http://fora", async () => Promise.reject(new Error("Network Error")), () => {}, { slowMs: 1000, wait: async () => false }),
+  );
+  assert.equal(isServerAwake("http://fora"), false);
 });

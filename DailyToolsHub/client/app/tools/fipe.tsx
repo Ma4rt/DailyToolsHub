@@ -1,8 +1,8 @@
 import { Car, Loader2, Motorbike, Truck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { DJANGO_API_URL, getErrorMessage } from "../lib/api";
-import { BigResult, ErrorBox, Field, formatBRL, inputClass, Note } from "../components/ui";
+import { DJANGO_API_URL, getErrorMessage, serverRequest } from "../lib/api";
+import { BigResult, ErrorBox, Field, formatBRL, inputClass, Note, ServerWaking } from "../components/ui";
 import { modelHasYear, pickPriceYear, yearLabel, yearOptions, ZERO_KM } from "../lib/fipe";
 
 type Marca = { id: number; brand: string };
@@ -53,9 +53,26 @@ export function FipeLookup() {
   const [preco, setPreco] = useState<Preco | null>(null);
   const [carregando, setCarregando] = useState<"marcas" | "modelos" | "preco" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** O servidor grátis estava dormindo e ainda está acordando */
+  const [acordando, setAcordando] = useState(false);
   const resultadoRef = useRef<HTMLDivElement>(null);
   // Ignora respostas que chegam depois de a pessoa já ter trocado a escolha
   const pedido = useRef(0);
+
+  /** GET no Django avisando quando ele está acordando; o aviso some quando a resposta chega. */
+  const buscar = async <T,>(req: number, path: string, params: Record<string, string>): Promise<T> => {
+    setAcordando(false);
+    try {
+      const r = await serverRequest(
+        DJANGO_API_URL,
+        () => axios.get<T>(`${DJANGO_API_URL}${path}`, { params }),
+        () => req === pedido.current && setAcordando(true),
+      );
+      return r.data;
+    } finally {
+      if (req === pedido.current) setAcordando(false);
+    }
+  };
 
   useEffect(() => {
     const id = ++pedido.current;
@@ -67,9 +84,8 @@ export function FipeLookup() {
     setPreco(null);
     setError(null);
     setCarregando("marcas");
-    axios
-      .get(`${DJANGO_API_URL}/api/fipe/brands/`, { params: { id: tipo } })
-      .then((r) => id === pedido.current && setMarcas(r.data))
+    buscar<Marca[]>(id, "/api/fipe/brands/", { id: tipo })
+      .then((data) => id === pedido.current && setMarcas(data))
       .catch(async (err) => id === pedido.current && setError(await getErrorMessage(err, "Não foi possível carregar as marcas.")))
       .finally(() => id === pedido.current && setCarregando(null));
   }, [tipo]);
@@ -86,8 +102,8 @@ export function FipeLookup() {
     if (!id) return;
     setCarregando("modelos");
     try {
-      const r = await axios.get(`${DJANGO_API_URL}/api/fipe/models/`, { params: { brand: id } });
-      if (req === pedido.current) setModelos(r.data);
+      const data = await buscar<Modelo[]>(req, "/api/fipe/models/", { brand: id });
+      if (req === pedido.current) setModelos(data);
     } catch (err) {
       if (req === pedido.current) setError(await getErrorMessage(err, "Não foi possível carregar os modelos."));
     } finally {
@@ -102,9 +118,9 @@ export function FipeLookup() {
     setError(null);
     setCarregando("preco");
     try {
-      const r = await axios.get(`${DJANGO_API_URL}/api/fipe/price/`, { params: { code: m.fipe_code } });
+      const data = await buscar<Preco>(req, "/api/fipe/price/", { code: m.fipe_code });
       if (req === pedido.current) {
-        setPreco(r.data);
+        setPreco(data);
         requestAnimationFrame(() => resultadoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
       }
     } catch (err) {
@@ -167,6 +183,7 @@ export function FipeLookup() {
         </select>
       </Field>
 
+      <ServerWaking show={acordando} />
       {carregando === "modelos" && <Carregando texto="Carregando modelos..." />}
 
       {modelos.length > 0 && (
