@@ -35,16 +35,27 @@ export async function serverUnavailable(err: any): Promise<boolean> {
   return (await serverMessage(err)) === null;
 }
 
-const woken = new Set<string>();
+/**
+ * Quando cada servidor foi chamado (para acordar) e quando respondeu pela última vez. O Render dorme após
+ * 15 min sem uso; depois de 10 min sem resposta, a gente volta a considerar que ele pode estar dormindo.
+ */
+const AWAKE_FOR_MS = 10 * 60_000;
+const woken = new Map<string, number>();
+const lastOk = new Map<string, number>();
+const markAwake = (base: string) => lastOk.set(base, Date.now());
+
+export const isServerAwake = (base: string) => Date.now() - (lastOk.get(base) ?? -Infinity) < AWAKE_FOR_MS;
 
 /**
  * No plano grátis do Render os servidores dormem depois de 15 min sem uso e levam até 1 min para acordar.
  * Chamar ao abrir uma ferramenta que usa o servidor: ele acorda enquanto a pessoa escolhe o arquivo.
  */
 export function wakeServer(base: string) {
-  if (typeof fetch === "undefined" || woken.has(base)) return;
-  woken.add(base);
-  fetch(healthUrl(base), { cache: "no-store" }).catch(() => woken.delete(base));
+  if (typeof fetch === "undefined" || Date.now() - (woken.get(base) ?? -Infinity) < AWAKE_FOR_MS) return;
+  woken.set(base, Date.now());
+  fetch(healthUrl(base), { cache: "no-store" })
+    .then((r) => r.ok && markAwake(base))
+    .catch(() => woken.delete(base));
 }
 
 /** Espera o servidor voltar a responder (por padrão, até 90 s). */
@@ -52,7 +63,10 @@ export async function waitForServer(base: string, timeoutMs = 90_000, intervalMs
   const end = Date.now() + timeoutMs;
   for (;;) {
     try {
-      if ((await fetch(healthUrl(base), { cache: "no-store" })).ok) return true;
+      if ((await fetch(healthUrl(base), { cache: "no-store" })).ok) {
+        markAwake(base);
+        return true;
+      }
     } catch {
       /* ainda acordando */
     }
@@ -78,6 +92,33 @@ export async function retryWhenServerWakes<T>(
     onWaiting?.();
     if (!(await wait(base))) throw err;
     return await request();
+  }
+}
+
+/**
+ * Requisição a um servidor que pode estar dormindo. Acordando, o Render segura o pedido por até 1 min sem dar
+ * erro: se demorar mais que slowMs e o servidor ainda não respondeu nesta visita, chama onWaking (para mostrar
+ * "Acordando o servidor..."). Se o Render devolver 502/503/504, espera ele voltar e repete uma vez.
+ */
+export async function serverRequest<T>(
+  base: string,
+  request: () => Promise<T>,
+  onWaking: () => void,
+  { slowMs = 2_500, wait = waitForServer }: { slowMs?: number; wait?: (base: string) => Promise<boolean> } = {},
+): Promise<T> {
+  const timer = setTimeout(() => {
+    if (!isServerAwake(base)) onWaking();
+  }, slowMs);
+  try {
+    const result = await retryWhenServerWakes(base, request, onWaking, wait);
+    markAwake(base);
+    return result;
+  } catch (err) {
+    // Um erro normal (CEP não encontrado, 400...) também prova que o servidor está de pé
+    if (!(await serverUnavailable(err))) markAwake(base);
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

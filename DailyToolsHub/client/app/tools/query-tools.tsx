@@ -13,11 +13,11 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
-import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { CopyButton, DataList, MapLink, ResultCard, StatusBadge, type DataItem, type Tone } from "../components/results";
-import { Chips, ErrorBox, Field, inputClass, Note, secondaryButton, SubmitButton } from "../components/ui";
-import { DJANGO_API_URL as API_URL, getErrorMessage } from "../lib/api";
+import { Chips, ErrorBox, Field, inputClass, Note, secondaryButton, ServerWaking, SubmitButton } from "../components/ui";
+import { DJANGO_API_URL as API_URL, getErrorMessage, serverRequest, wakeServer } from "../lib/api";
 import { calendarioFeriados, isoData } from "../lib/dias-uteis";
 import { ExtensoError, formatarReais, lerValorReais, reaisPorExtenso } from "../lib/extenso";
 import {
@@ -47,19 +47,31 @@ import {
 
 // ------------------------------------------------------------------ peças comuns
 
-/** Faz a consulta e ignora respostas antigas quando outra já foi disparada. */
+/**
+ * Faz a consulta e ignora respostas antigas quando outra já foi disparada. Acorda o servidor ao abrir a
+ * ferramenta e avisa (waking) quando ele ainda está acordando.
+ */
 function useApi<T>() {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
+  const [waking, setWaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
+
+  // O servidor grátis dorme sem uso: acorda enquanto a pessoa digita
+  useEffect(() => wakeServer(API_URL), []);
 
   const run = useCallback(async (path: string, params: Record<string, string>, fallback: string) => {
     const id = ++seq.current;
     setLoading(true);
+    setWaking(false);
     setError(null);
     try {
-      const res = await axios.get<T>(`${API_URL}${path}`, { params });
+      const res = await serverRequest(
+        API_URL,
+        () => axios.get<T>(`${API_URL}${path}`, { params }),
+        () => id === seq.current && setWaking(true),
+      );
       if (id === seq.current) setData(res.data);
     } catch (err) {
       const message = await getErrorMessage(err, fallback);
@@ -68,7 +80,10 @@ function useApi<T>() {
         setData(null);
       }
     } finally {
-      if (id === seq.current) setLoading(false);
+      if (id === seq.current) {
+        setLoading(false);
+        setWaking(false);
+      }
     }
   }, []);
 
@@ -78,9 +93,10 @@ function useApi<T>() {
     setError(message);
     setData(null);
     setLoading(false);
+    setWaking(false);
   }, []);
 
-  return { data, loading, error, run, fail };
+  return { data, loading, waking, error, run, fail };
 }
 
 function Shell({ children }: { children: ReactNode }) {
@@ -170,6 +186,7 @@ export function CnpjConsult() {
           Consultar CNPJ
         </SubmitButton>
       </form>
+      <ServerWaking show={q.waking} />
       <ErrorBox message={q.error} />
       <Results loading={q.loading}>{q.data && <CnpjCard d={q.data} />}</Results>
     </Shell>
@@ -365,6 +382,7 @@ export function CepConsult() {
           Consultar CEP
         </SubmitButton>
       </form>
+      <ServerWaking show={q.waking} />
       <ErrorBox message={q.error} />
       <Results loading={q.loading}>{q.data && <CepCard d={q.data} />}</Results>
     </Shell>
@@ -463,6 +481,7 @@ export function GeoIpConsult() {
           </button>
         </div>
       </form>
+      <ServerWaking show={q.waking} />
       <ErrorBox message={q.error} />
       <Results loading={q.loading}>{q.data && <IpCard d={q.data} mine={mine} />}</Results>
     </Shell>
@@ -744,6 +763,7 @@ export function FakerGenerator() {
           Gerar dados
         </SubmitButton>
       </form>
+      <ServerWaking show={q.waking} />
       <ErrorBox message={q.error} />
       <Results loading={q.loading}>{q.data && <FakeCard d={q.data} onAgain={generate} />}</Results>
     </Shell>
@@ -1030,6 +1050,7 @@ export function CurrencyConverter() {
           Converter
         </SubmitButton>
       </form>
+      <ServerWaking show={q.waking} />
       <ErrorBox message={q.error} />
       <Results loading={q.loading}>{q.data && <CurrencyCard d={q.data} />}</Results>
     </Shell>

@@ -279,3 +279,21 @@ export function BigResult({ label, value, tone = "green" }: { label: string; val
 export function percent(valor: number) {
   return (valor * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
 }
+
+/** Aviso enquanto o servidor grátis acorda (até 1 min): a consulta continua sozinha. */
+export function ServerWaking({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <div
+      role="status"
+      data-testid="acordando"
+      className="mt-4 flex gap-2.5 rounded-xl border border-line bg-surface-2 p-4 text-sm text-muted motion-safe:animate-[result-in_0.25s_ease-out]"
+    >
+      <Loader2 className="mt-px size-5 shrink-0 animate-spin text-accent-text" aria-hidden />
+      <p>
+        <strong className="font-medium text-fg">Acordando o servidor...</strong> Ele descansa depois de um tempo sem uso e
+        pode levar até 1 minuto para voltar. A consulta continua sozinha: não precisa clicar de novo.
+      </p>
+    </div>
+  );
+}
