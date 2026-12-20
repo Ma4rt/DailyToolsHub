@@ -65,6 +65,16 @@ export const OFFERS: Offer[] = [
       "imagens-para-pdf",
     ],
   },
+  {
+    id: "cursos-carreira",
+    partner: "Galícia Educação",
+    title: "Quer crescer na carreira?",
+    text: "A Galícia Educação, faculdade credenciada pelo MEC, tem MBAs, certificações e cursos online de gestão, do curso rápido à pós-graduação.",
+    cta: "Ver cursos de gestão",
+    // Awin, programa Afiliados Galícia Educação (awinmid 123238); o link padrão leva a gestao.galiciaeducacao.com.br
+    url: "https://www.awin1.com/cread.php?awinmid=123238&awinaffid=3192232",
+    tools: ["calculadora-salario-liquido", "calculadora-rescisao", "calculadora-ferias", "calculadora-decimo-terceiro"],
+  },
 ];
 
 export function offersFor(slug: string) {
