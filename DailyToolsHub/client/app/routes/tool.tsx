@@ -5,6 +5,7 @@ import type { Route } from "./+types/tool";
 import { CATEGORIES, getTool, TOOLS } from "../tools/registry";
 import { SITE_URL } from "../lib/site";
 import { TOOL_COMPONENTS } from "../tools/components";
+import { GUIDES } from "../tools/guides";
 import { AdSlot, Offers } from "../components/Monetization";
 import { recordVisit, useFavorites } from "../lib/user-tools";
 import { FavoriteButton, ToolIconTile } from "../components/ToolCard";
@@ -36,6 +37,7 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
   const tool = getTool(loaderData.slug)!;
   const Tool = TOOL_COMPONENTS[tool.slug];
   const category = CATEGORIES.find((c) => c.key === tool.category)!;
+  const guide = GUIDES[tool.slug];
   const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 4);
   // Guarda no navegador da pessoa, para a lista "Usadas recentemente" da página inicial
   useEffect(() => recordVisit(tool.slug), [tool.slug]);
@@ -97,6 +99,28 @@ export default function ToolPage({ loaderData }: Route.ComponentProps) {
             ))}
           </ol>
         </section>
+      )}
+
+      {guide && (
+        <article className="mt-12 space-y-10" data-testid="tool-guide">
+          {guide.map((section) => (
+            <section key={section.h}>
+              <h2 className="mb-3 text-xl font-semibold text-fg">{section.h}</h2>
+              <div className="space-y-3 leading-relaxed text-muted">
+                {section.p.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+                {section.list && (
+                  <ul className="list-disc space-y-2 pl-5 marker:text-accent">
+                    {section.list.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          ))}
+        </article>
       )}
 
       {tool.faq.length > 0 && (
