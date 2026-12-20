@@ -8,14 +8,20 @@ import { useFavorites, useRecents } from "../lib/user-tools";
 import { CATEGORY_ICONS } from "../tools/icons";
 import { CATEGORIES, TOOLS, type ToolInfo } from "../tools/registry";
 
+const HOME_TITLE = "DailyToolsHub - Ferramentas grátis para o dia a dia";
+const HOME_DESCRIPTION =
+  "Converta PDF, Word e imagens (até HEIC do iPhone), calcule salário e rescisão, consulte CNPJ, CEP e Tabela FIPE, gere QR Code Pix e mais. Grátis e sem cadastro.";
+
 export function meta() {
   return [
-    { title: "DailyToolsHub - Ferramentas grátis para o dia a dia" },
-    {
-      name: "description",
-      content:
-        "Converta PDF, Word e imagens (até HEIC do iPhone), calcule salário e rescisão, consulte CNPJ, CEP e Tabela FIPE, gere QR Code Pix e mais. Grátis e sem cadastro.",
-    },
+    { title: HOME_TITLE },
+    { name: "description", content: HOME_DESCRIPTION },
+    { tagName: "link", rel: "canonical", href: `${SITE_URL}/` },
+    { property: "og:title", content: HOME_TITLE },
+    { property: "og:description", content: HOME_DESCRIPTION },
+    { property: "og:type", content: "website" },
+    { property: "og:url", content: `${SITE_URL}/` },
+    { property: "og:image", content: `${SITE_URL}/icon-512.png` },
     // Nome e logo do site para o Google (em vez de mostrar só o endereço)
     {
       "script:ld+json": {
@@ -25,7 +31,7 @@ export function meta() {
             "@type": "WebSite",
             "@id": `${SITE_URL}/#website`,
             name: "DailyToolsHub",
-            alternateName: ["Daily Tools Hub", "dailytoolshub.com.br"],
+            alternateName: "Daily Tools Hub",
             url: `${SITE_URL}/`,
             inLanguage: "pt-BR",
           },
