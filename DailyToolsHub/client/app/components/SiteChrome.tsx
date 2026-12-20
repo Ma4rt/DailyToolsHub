@@ -48,57 +48,49 @@ export function SiteHeader() {
 
 const footerLink = "text-muted transition-colors hover:text-fg";
 
+const INSTITUCIONAL = [
+  { to: "/sobre", label: "Sobre" },
+  { to: "/contato", label: "Contato" },
+  { to: "/privacidade", label: "Privacidade" },
+  { to: "/termos", label: "Termos de uso" },
+];
+
+// Rodapé compacto: duas linhas no computador (marca + institucional, categorias + ©), sem colunas altas
 export function SiteFooter() {
   return (
-    <footer className="mt-20 border-t border-line bg-surface/60">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="sm:col-span-2">
-          <Logo />
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-            Ferramentas grátis para o dia a dia: PDF, imagens, vídeo, cálculos trabalhistas, consultas e mais. Sem cadastro, no
-            celular ou no computador.
-          </p>
+    <footer className="mt-16 border-t border-line bg-surface/60">
+      <div className="mx-auto max-w-6xl px-4 py-6 text-sm">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Logo />
+            <span className="text-subtle">Ferramentas grátis, sem cadastro.</span>
+          </div>
+          <nav aria-label="Institucional">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1">
+              {INSTITUCIONAL.map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className={footerLink}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
-        <nav aria-label="Categorias">
-          <h2 className="text-sm font-semibold text-fg">Ferramentas</h2>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {CATEGORIES.map((c) => (
-              <li key={c.key}>
-                <Link to={`/#${c.key}`} className={footerLink}>
-                  {c.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label="Institucional">
-          <h2 className="text-sm font-semibold text-fg">Institucional</h2>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li>
-              <Link to="/sobre" className={footerLink}>
-                Sobre
-              </Link>
-            </li>
-            <li>
-              <Link to="/contato" className={footerLink}>
-                Contato
-              </Link>
-            </li>
-            <li>
-              <Link to="/privacidade" className={footerLink}>
-                Privacidade
-              </Link>
-            </li>
-            <li>
-              <Link to="/termos" className={footerLink}>
-                Termos de uso
-              </Link>
-            </li>
-          </ul>
-        </nav>
-      </div>
-      <div className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-subtle">© {new Date().getFullYear()} DailyToolsHub · ferramentas gratuitas</p>
+        <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 md:flex-row md:items-center md:justify-between">
+          <nav aria-label="Categorias">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+              {CATEGORIES.map((c) => (
+                <li key={c.key}>
+                  <Link to={`/#${c.key}`} className={footerLink}>
+                    {c.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className="shrink-0 text-xs text-subtle">© {new Date().getFullYear()} DailyToolsHub</p>
+        </div>
       </div>
     </footer>
   );
