@@ -79,9 +79,9 @@ export const OFFERS: Offer[] = [
     id: "esim-viagem",
     partner: "Simbye",
     title: "Vai viajar para fora?",
-    text: "Com um eSIM de viagem você tem internet móvel em mais de 190 países sem pagar roaming. Ele chega por e-mail em minutos e é instalado direto no celular (precisa ser compatível com eSIM). Preços em dólar.",
+    text: "Com um eSIM de viagem você tem internet móvel em mais de 190 países sem pagar roaming. Ele chega por e-mail em minutos e é instalado direto no celular (precisa ser compatível com eSIM). Preços em dólar. Com o cupom DAILYTOOLS15 você tem 15% de desconto.",
     cta: "Ver planos de eSIM",
-    // Awin, programa Simbye (awinmid 107814), destino simbye.com/pt
+    // Awin, programa Simbye (awinmid 107814), destino simbye.com/pt; cupom exclusivo DAILYTOOLS15 atribuído à conta 3192232
     url: "https://www.awin1.com/cread.php?awinmid=107814&awinaffid=3192232&ued=https%3A%2F%2Fsimbye.com%2Fpt",
     tools: ["conversor-de-moedas", "feriados-nacionais"],
   },
